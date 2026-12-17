@@ -1,0 +1,272 @@
+# StallFlow — REST API Contract
+
+Version 1.0 | Backend integration contract | Team Cold Start
+
+This file defines the initial agreed API boundary for independently developed clients. Implement it as written or explicitly agree on a revision before both consumers diverge. FastAPI-generated OpenAPI at /openapi.json must match the implemented contract. Do not create frontend design documentation.
+
+## 1. Conventions
+
+- Base path /api/v1; JSON UTF-8; UUIDs as strings. All timestamps ISO 8601 with offsets; return UTC. Currency in INR paise (integer). Durations integer minutes, geometry metres. Validate all input.
+- Roles in route tables: O = organiser, V = vendor, H = volunteer/helper, M = any authenticated member of requested event. Role and event scope derived from validated identity, never from request body. V and H only get their own permitted data unless explicitly indicated.
+- Organiser sends Authorization: Bearer <Cognito access token>. Vendor/volunteer sends server-issued session cookie. Mutating cookie requests also send X-CSRF-Token obtained from session endpoint; enforce allowed origin. Invitation exchange requires approved origin and one-time token.
+- Use 200 for successful get/update/action, 201 for new resource, 202 for queued compute job, 204 for logout/delete where applicable.
+- Collections return {"items":[...],"next_cursor":null}; optional limit/cursor for long lists. Responses below show domain fields; when an endpoint returns an entity add id, event_id (where applicable), created_at/updated_at.
+- Errors: 400 malformed; 401 unauthenticated/expired; 403 forbidden; 404 unknown or inaccessible; 409 conflict/invalid stage/stale version/occupied resource; 422 validation; 429 rate limit; 503 transient dependency.
+- Error envelope: {"error":{"code":"STALE_REVISION","message":"The event changed; recompute your proposal.","details":{"current_revision":12},"request_id":"..."}}. Adapt FastAPI validation errors to this envelope.
+- Mutations with financial/scheduling/occupancy effect require Idempotency-Key header (bids, finalisation, publish, check-in, call/start/finish, assistance assign/resolve). Same key and payload gives prior result; same key with different payload returns 409. For an event mutation, return current planning_revision where pertinent.
+
+## 2. Identity and sessions
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| GET /me | M | actor_type, actor_id, event_id for participant, name |
+| POST /auth/invitations/exchange | Public | {token}; returns actor_type, actor_id, event_id, expires_at, csrf_token; sets session cookie |
+| GET /auth/session | V,H | Valid participant identity, expires_at, csrf_token |
+| POST /auth/logout | V,H | Revoke session, clear cookie |
+| POST /events/{event_id}/invitations | O | {subject_type:VENDOR/VOLUNTEER, subject_id, expires_at?}; returns id, expires_at, raw invitation token once |
+| GET /events/{event_id}/invitations | O | Invitation metadata/status, never raw tokens |
+| POST /events/{event_id}/invitations/{id}/revoke | O | {revoke_sessions:true} |
+
+Share private invitation links with opaque token in a URL fragment or pass token manually. Exchange via POST, remove token from client URL, never put tokens in API query strings/logs. Organiser OIDC login uses Cognito directly; not a custom password endpoint. /me requires valid role identity (organiser not tied to a single event).
+
+## 3. Events
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| POST /events | O | EventCreate → event, stage DRAFT, planning_revision |
+| GET /events | O | Owned events only |
+| GET /events/{event_id} | M | Role-scoped event details; omit other participants/private data |
+| PATCH /events/{event_id} | O | Editable event fields and expected_revision for plan-affecting changes |
+| POST /events/{event_id}/transition | O | {target_stage,expected_revision,reason?}; validates prerequisites/stage |
+| GET /events/{event_id}/operations | O | Dashboard counts, vendor states, bays/helpers, actual and forecast metrics, plan metadata, risk/unresolved flags |
+
+EventCreate:
+```json
+{
+  "name": "Winter Fest (synthetic)",
+  "location": "Demo venue",
+  "timezone": "Asia/Kolkata",
+  "setup_start_at": "2026-12-24T06:30:00+05:30",
+  "load_in_end_at": "2026-12-24T09:45:00+05:30",
+  "opening_at": "2026-12-24T10:00:00+05:30",
+  "end_at": "2026-12-24T19:00:00+05:30",
+  "base_fee_paise": 500000,
+  "arrival_buffer_min": 5
+}
+```
+Validate IANA timezone and time ordering. Stage enum DRAFT, ONBOARDING, ALLOCATION_FINALIZED, SETUP_ACTIVE, OPEN, CLOSED. Set actual_opened_at on OPEN transition using server timestamp. Use a configurable simulated clock only in an isolated benchmark/test scenario, never real production deadline checks.
+
+## 4. Venue geometry
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| GET /events/{event_id}/venue/draft | O | Latest editable layout, layout_version, revision |
+| PUT /events/{event_id}/venue/draft | O | LayoutDocument + expected_layout_version; validate, create/update revision |
+| POST /events/{event_id}/venue/validate | O | LayoutDocument; returns valid flag and issues with element IDs and field paths |
+| POST /events/{event_id}/venue/publish | O | {expected_layout_version,expected_revision}; publish version and derive resources transactionally |
+| GET /events/{event_id}/venue | M | Published geometry/resource summary; omit private info |
+
+LayoutDocument (stable element IDs generated UUID on create, kept when moving/resizing):
+```json
+{
+  "width_m": 36,
+  "height_m": 24,
+  "elements": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "kind": "STALL",
+      "code": "S01",
+      "x_m": 2, "y_m": 2, "width_m": 3, "height_m": 3,
+      "rotation_deg": 0, "zone_id": null,
+      "properties": {
+        "stall_class": "STANDARD",
+        "electricity": true, "water": false,
+        "allowed_categories": ["FOOD"],
+        "min_bid_paise": null
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "kind": "LOADING_BAY",
+      "code": "B01",
+      "x_m": 20, "y_m": 15, "width_m": 5, "height_m": 3,
+      "rotation_deg": 0, "zone_id": null,
+      "properties": {
+        "allowed_vehicle_types": ["CAR","VAN"],
+        "availability_start_at": "2026-12-24T06:30:00+05:30",
+        "availability_end_at": "2026-12-24T09:45:00+05:30"
+      }
+    }
+  ]
+}
+```
+Element kinds: STALL, LOADING_BAY, ENTRANCE, EXIT, WAITING_AREA, FOOD_COURT, VOLUNTEER_HQ, WALKWAY, OBSTACLE. Position origin top-left, x right/y down, width/height positive. Coordinates use 0.01 metre precision; optional grid_increment_m in layout metadata supports snapping but is not a constraint on valid layout edits. MVP rotation 0 and 90 degrees around element centre; defer arbitrary rotation. Validate actual rotated bounds and intersections. Separate zone association from physical overlapping elements. Empty allowed_categories = no category restriction. Standard/premium/reserved; only premium accepts min_bid_paise. Return issue codes OUT_OF_BOUNDS, OVERLAP, DUPLICATE_CODE, INVALID_DIMENSIONS, MISSING_REQUIREMENT. Validate at least one stall and loading bay before publish. Freeze after allocation finalised; operational closures have separate API.
+
+## 5. Vendors and volunteers
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| POST /events/{event_id}/vendors | O | VendorCreate |
+| GET /events/{event_id}/vendors | O | Filters state/category; vendor summaries |
+| GET /events/{event_id}/vendors/{vendor_id} | O,V own | Full permitted vendor detail |
+| PATCH /events/{event_id}/vendors/{vendor_id} | O,V own | Requirement fields only while allowed; plan-impact update bumps revision |
+| POST /events/{event_id}/vendors/{vendor_id}/respond | V own,O | {accepted:boolean} |
+| POST /events/{event_id}/vendors/{vendor_id}/cancel | O,V own (pre-operation) | {reason}; no automatic release of physical occupancy |
+| POST /events/{event_id}/vendors/{vendor_id}/no-show | O | {reason} |
+| POST /events/{event_id}/vendors/import | O, P1 | Validated CSV multipart; preview/report or all-or-nothing commit |
+| POST /events/{event_id}/zones | O | {name,primary_volunteer_id?} |
+| GET /events/{event_id}/zones | M | Role-filtered zones and consented contact |
+| PATCH /events/{event_id}/zones/{zone_id} | O | Name and primary assignment |
+| POST /events/{event_id}/volunteers | O | VolunteerCreate |
+| GET /events/{event_id}/volunteers | O | All event volunteers and availability |
+| GET /events/{event_id}/volunteers/{volunteer_id} | O,H own | Own/owner details |
+| PATCH /events/{event_id}/volunteers/{volunteer_id} | O | Shift, zone, contact consent, active flag |
+| POST /events/{event_id}/volunteers/{volunteer_id}/availability | O,H own | {available:boolean,reason?}; active task preserved until confirmed release |
+| GET /events/{event_id}/volunteers/{volunteer_id}/tasks | O,H own | Own named reservations/active assistance |
+
+VendorCreate:
+```json
+{
+  "name": "Demo Handmade Candles",
+  "contact_name": "Demo Vendor",
+  "contact_phone": null,
+  "category": "CRAFT",
+  "required_width_m": 3,
+  "required_length_m": 3,
+  "requires_electricity": false,
+  "requires_water": false,
+  "vehicle_type": "VAN",
+  "eta_at": "2026-12-24T07:00:00+05:30",
+  "unload_min": 15,
+  "setup_min": 25,
+  "helpers_required": 1,
+  "notes": ""
+}
+```
+Vehicle enum CAR, VAN, SMALL_TRUCK, LARGE_TRUCK, HAND_CARRY. Event may constrain categories through layout properties. Vendor state initially INVITED; accepted changes to CONFIRMED. Vendor cannot edit owner, state, assigned bay, stall or resources via PATCH. Reject requirement edits after allocation freeze except authorised correction; corrections invalidating auction lead require explicit cancellation.
+VolunteerCreate: {"name":"Demo Helper","zone_id":null,"shift_start_at":"...","shift_end_at":"...","active":true,"contact_phone":null,"share_contact":false}. Contact is visible to vendor only for assigned zone/helper with consent.
+
+## 6. Allocation and premium auction
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| POST /events/{event_id}/vendors/{vendor_id}/allocation-preference | O,V own | {preference:"STANDARD" or "PREMIUM"}; reject switch while leading |
+| PUT /events/{event_id}/auction | O, P1 | {open_at,close_at,confirmation_deadline,min_increment_paise}; DRAFT config |
+| POST /events/{event_id}/auction/open | O, P1 | {expected_revision}; validate venue, deadlines, capacity |
+| GET /events/{event_id}/auction | O,V, P1 | Auction status/deadline, premium stall summaries; vendor own bids only, anonymised leaders |
+| POST /events/{event_id}/auction/bids | V, P1 | {stall_id,amount_paise}; Idempotency-Key required; returns accepted bid and leader status |
+| POST /events/{event_id}/auction/close | O, P1 | Close at/after deadline; atomically reserve winners; idempotent |
+| POST /events/{event_id}/auction/cancel | O, P1 | {reason}; before allocation finalisation; release unconfirmed premium reservations safely |
+| POST /events/{event_id}/allocations/{allocation_id}/confirm | O,V own, P1 | {accepted:boolean}; confirm reservation or release before deadline |
+| POST /events/{event_id}/allocations/preview | O | {seed?,expected_revision}; returns candidate, unmatched, reasons, seed, base_revision |
+| POST /events/{event_id}/allocations/finalize | O | {candidate_id,expected_revision,excluded_vendors:[{vendor_id,reason}]} |
+| GET /events/{event_id}/allocations | O | Active and historical allocation records |
+| GET /events/{event_id}/vendors/{vendor_id}/allocation | O,V own | Own stall, source, confirmation and base/premium/total simulated amount |
+
+Bid summary shape: {"stall_id":"...","highest_bid_paise":300000,"minimum_next_bid_paise":350000,"my_status":"LEADING","closes_at":"..."}. Errors AUCTION_CLOSED, BID_TOO_LOW, INCOMPATIBLE_STALL, ALREADY_LEADING, STALL_UNAVAILABLE. Finalize validates frozen layout, matching, no unresolved premium reservations, current revision and uniqueness; transitions event to ALLOCATION_FINALIZED. Record candidate snapshot and seed server-side; preview does not commit stalls. If P1 disabled, return explicit FEATURE_DISABLED and support normal standard allocation.
+
+## 7. Scheduling and rescheduling
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| POST /events/{event_id}/schedules/generate | O | {expected_revision,kind:"INITIAL" or "REPLAN"}; 202 job metadata |
+| GET /events/{event_id}/schedule-jobs/{job_id} | O | Status QUEUED/RUNNING/DONE/FAILED/STALE, proposal_id?, error_code? |
+| GET /events/{event_id}/schedules | O | Versions, statuses, metrics |
+| GET /events/{event_id}/schedules/{schedule_id} | O | Candidate assignments, base revision, diff, solver result, unresolved |
+| GET /events/{event_id}/schedules/published | O | Current published plan |
+| POST /events/{event_id}/schedules/manual-proposal | O | {expected_revision,base_schedule_id,changes:[{vendor_id,bay_id,unload_start_at,volunteer_ids:[]}]}; validated candidate |
+| POST /events/{event_id}/schedules/{schedule_id}/publish | O | {expected_revision}; atomic publish after revalidation, idempotent |
+| GET /events/{event_id}/vendors/{vendor_id}/schedule | O,V own | Own latest published assignment and validity/status; null assignment allowed |
+| POST /events/{event_id}/vendors/{vendor_id}/schedule/ack | O,V own | {schedule_id}; reject stale/non-owned assignment |
+
+Schedule proposal example (all values synthetic and partial):
+```json
+{
+  "id": "00000000-0000-4000-8000-000000000099",
+  "event_id": "00000000-0000-4000-8000-000000000010",
+  "number": 2,
+  "base_revision": 12,
+  "status": "PROPOSED",
+  "solver_status": "FEASIBLE",
+  "assignments": [
+    {
+      "vendor_id":"00000000-0000-4000-8000-000000000011",
+      "bay_id":"00000000-0000-4000-8000-000000000002",
+      "volunteer_ids":[],
+      "recommended_arrival_at":"2026-12-24T01:40:00Z",
+      "unload_start_at":"2026-12-24T01:45:00Z",
+      "unload_end_at":"2026-12-24T02:00:00Z",
+      "estimated_ready_at":"2026-12-24T02:25:00Z",
+      "classification":"ON_TIME",
+      "reason_codes":[]
+    }
+  ],
+  "metrics":{"scheduled_count":1,"on_time_count":1,"unassigned_count":0},
+  "diff":[{"vendor_id":"00000000-0000-4000-8000-000000000011","reason":"BAY_CLOSED","changed_fields":["bay_id","unload_start_at"]}]
+}
+```
+Example assignment above requires zero helpers. Unassigned assignment contains nullable bay and times, classification UNSCHEDULED and reason; late ready classification LATE. Locked/completed operations include actual state separately. Solver status OPTIMAL, FEASIBLE, INFEASIBLE, UNKNOWN, MODEL_INVALID, or validated FALLBACK. Proposal failed/infeasible/unknown without a feasible solution is not publishable. Published plan includes current revision and whether assignments are stale or safe to follow.
+
+## 8. Live operations and disruptions
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| POST /events/{event_id}/vendors/{vendor_id}/eta | O,V own | {eta_at,reason?}; plan revision/job |
+| POST /events/{event_id}/vendors/{vendor_id}/check-in | O,V own | {notes?}; actual check-in set by server; WAITING |
+| POST /events/{event_id}/vendors/{vendor_id}/call | O | {expected_revision,schedule_id}; reserve active bay/helpers, call instruction |
+| POST /events/{event_id}/vendors/{vendor_id}/retract-call | O | {reason}; release reservation, WAITING |
+| POST /events/{event_id}/vendors/{vendor_id}/unloading/start | O | {operation_id}; record actual start, use current validated authorisation |
+| POST /events/{event_id}/vendors/{vendor_id}/unloading/finish | O | {operation_id}; record actual end, release resources, SETTING_UP |
+| POST /events/{event_id}/vendors/{vendor_id}/ready | O,V own | {notes?}; READY only after finish |
+| POST /events/{event_id}/disruptions | O | Typed disrupter with target and details; bump revision and enqueue replan |
+| GET /events/{event_id}/disruptions | O | Audit records, recent first |
+
+Typed disruption body: {"type":"BAY_CLOSED","target_id":"...","details":{"reason":"Equipment problem","until_at":null},"expected_revision":12}.
+Supported explicit types: BAY_CLOSED, BAY_REOPENED, VOLUNTEER_UNAVAILABLE, VOLUNTEER_AVAILABLE, UNLOAD_OVERRUN (details expected_end_at), DEADLINE_CHANGED (details opening_at/load_in_end_at), DURATION_CORRECTION (unload_min/setup_min as applicable). ETA, check-in, cancellations and readiness enter audit through dedicated routes. Validate target/action once; do not duplicate effects by separately posting the same trigger. Worker enqueues only plan-relevant changes. Return {"planning_revision":13,"job_id":"...","affected_vendor_ids":[...]}. job_id null if no replan is needed/eligible.
+
+Call validates current published assignment, arrived state, bay/helper free and active, window, stale-plan flags and compatibility. 409 RESOURCE_OCCUPIED, STALE_REVISION, INVALID_TRANSITION, CUT_OFF_PASSED on conflict. Cancelled/no-show cannot release in-progress vehicle magically. No vendor self-authorisation.
+
+### Setup issue reports
+
+| Endpoint | Role | Contract |
+|---|---|---|
+| POST /events/{event_id}/vendors/{vendor_id}/report-issue | O,V own | {description}; allowed during SETUP_ACTIVE; creates owner-visible report, not a schedule mutation |
+| GET /events/{event_id}/vendor-reports | O | List setup issues and assistance feedback for the event |
+
+Owner records a separate disruption when a report affects planning. Issue reports do not automatically assign or release volunteers.
+
+## 9. Vendor assistance during event
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| GET /events/{event_id}/vendors/{vendor_id}/assigned-volunteer | O,V own | Zone, primary/backup if set, availability, consented contact |
+| POST /events/{event_id}/assistance | V own,O | {vendor_id for O,category,description,priority,helpers_requested}; owner scope derived for V |
+| GET /events/{event_id}/assistance | O,V,H | Owner all, vendor own, helper assigned only; filter status |
+| GET /events/{event_id}/assistance/{id} | O,V own,H assigned | Request and allowed assignments |
+| POST /events/{event_id}/assistance/{id}/assign | O | {volunteer_ids:[...],reason?}; enforce availability and full requested count |
+| POST /events/{event_id}/assistance/{id}/auto-assign | O | Choose eligible idle zone/backup helpers; queue if insufficient |
+| POST /events/{event_id}/assistance/{id}/start | O,H assigned | {notes?}; active task state |
+| POST /events/{event_id}/assistance/{id}/feedback | V own | {description}; report resolution feedback, no formal state change |
+| POST /events/{event_id}/assistance/{id}/resolve | O,H assigned | {resolution_note}; release all work reservations transactionally |
+| POST /events/{event_id}/assistance/{id}/requeue | O | {reason,confirmed_released:true} if work active |
+| POST /events/{event_id}/assistance/{id}/cancel | O,V own before start | {reason,confirmed_released?} |
+
+Categories ELECTRICITY, WATER, EQUIPMENT, SUPPLIES, EXTRA_HELP, GENERAL. Priority LOW, NORMAL, HIGH (HIGH is operational escalation, not medical/emergency dispatch). Helpers requested positive integer; only organiser can override request after submission with recorded reason. Request states OPEN, ASSIGNED, IN_PROGRESS, RESOLVED, CANCELLED. No overlapping active reservations. An assigned volunteer can report inability via availability update; organiser requeues/assigns. If no available capacity, return OPEN with queue reason and alert rather than falsely marking assigned. Vendor can send resolution feedback via the feedback endpoint; formal resolution stays organiser/helper.
+
+## 10. Updates, analytics, benchmark and health
+
+| Method & route | Role | Input / output |
+|---|---|---|
+| GET /events/{event_id}/notifications | M | Own recipient notifications; owner can see event operations summary separately |
+| POST /events/{event_id}/notifications/{id}/read | M own | Set read time, idempotent |
+| GET /events/{event_id}/analytics | O | Actuals and projections separately, counts, denominators, observation interval and sample size |
+| POST /events/{event_id}/benchmark | O (synthetic demo only) | {seed,scenario:"DEFAULT"}; run reproducible FCFS vs solver simulation, 202 if queued |
+| GET /events/{event_id}/benchmark/{run_id} | O | Status, scenario/seed and identical-condition comparison metrics |
+| GET /health/live | Public | Process alive, no environment details |
+| GET /health/ready | Public | DB readiness (200/503), no secrets |
+
+Persist benchmark runs in benchmark_runs as described in ARCHITECTURE.md. Synthetic test/benchmark APIs must not mutate real event state. Notification kinds SCHEDULE_UPDATED, PLAN_STALE, CALLED, AUCTION_OUTBID, AUCTION_RESULT, ASSISTANCE_UPDATED, SETUP_ISSUE_REPORTED. Include event, recipient, safe message/payload, creation time, read/ack time.
+
+## 11. Integration milestones
+
+Use generated OpenAPI as machine-readable schema after scaffold. Test request and response examples via API integration tests. Return stable fields even for optional unavailable data (null/empty array plus explicit status). Do not rely on external client's validation. Version breaking changes with team agreement; update contract and tests together.

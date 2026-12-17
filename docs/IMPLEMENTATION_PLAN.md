@@ -1,0 +1,166 @@
+# StallFlow — Implementation Plan
+
+Team Cold Start | Scope v1 | Backend only
+
+## 1. Implementation strategy
+
+Treat this as a short hackathon, not an enterprise rewrite. Implement one end-to-end operational path first; add all locked enhancements in priority order. P0 means essential to the demonstrated product; P1 means planned, but implement once the core is working. P1 does not mean the idea is rejected. Do not sacrifice data integrity, authentication or the working demo to finish a secondary feature.
+
+Read AGENTS.md, PRD.md, ARCHITECTURE.md and the relevant API_CONTRACT.md section before each task. Record completed tasks and changed assumptions here as work advances, using evidence from tests.
+
+## 2. Local-first development and approval gates
+
+**No AWS account, credits, credentials, live services or paid resources are required for P0 development.** Develop and test the complete backend locally using Docker Compose PostgreSQL, FastAPI and a local worker. Keep production configuration, container packaging, Cognito integration and AWS deployment compatibility in mind from the start, without actually provisioning anything.
+
+For local organiser login, use a restricted development-only identity adapter with synthetic identities and signed local test tokens. Exercise the normal authorization and tenancy rules; test Cognito token verification against local test keys/claims. Production must reject local identities, test keys and development configuration and require real Cognito authentication. Vendor/volunteer invites and sessions use their real backend implementation locally.
+
+Apply the following **mandatory human review gate** to each task, including later P1 and deployment:
+
+1. Read the relevant specifications and inspect existing code before changing it.
+2. Implement **only the single explicitly approved task**. Never implement the entire P0 in one execution. Do not start the next task or a P1 feature automatically.
+3. Run relevant tests and regression tests. Give the team exact commands and example API requests to verify the feature locally.
+4. Report changes, actual test results, known limitations and remaining checklist items. Mark only truly finished work complete.
+5. Stop and wait for explicit human approval to begin the next task. If review identifies a bug, fix it within the current task and repeat the gate.
+
+Two developers share the repository and API contract. The backend lead coordinates migrations and integration. The other developer may independently integrate completed APIs or work on an explicitly approved isolated task; avoid conflicting shared edits. Keep small branches per task, maintain a runnable synthetic event, and recheck the official hackathon deadline. Start implementation within the permitted build window.
+
+| P0 task | Deliverable | Human verification checkpoint |
+|---|---|---|
+| 1 | Local backend foundation | Start stack, migrate DB, health and smoke tests |
+| 2 | Authentication, event management and roles | Organiser creates event; invitations and isolation verified |
+| 3 | Venue builder backend | Save, edit, validate and publish unequal-sized stalls and resources |
+| 4 | Participant management and standard allocation | Onboard vendors/volunteers; compatible matching and finalisation |
+| 5 | Initial optimisation and schedule publication | Generate, independently validate, publish and acknowledge a plan |
+| 6 | Live setup operations and dynamic rescheduling | Check-in, call, unload, delay/replan and safe publication |
+| 7 | In-event volunteer assistance | Request, assign, resolve and release volunteers |
+| 8 | Analytics, benchmark and full local integration | Complete local end-to-end scenario; regression and deployment readiness |
+
+After all eight P0 tasks are approved, implement P1 premium bidding locally in a separate approved task (and any other P1 enhancements the team chooses). Then deploy the completed, tested local product on AWS at the separate release gate. AWS deployment is still a mandatory P0 release requirement; lack of AWS credits must not block local implementation. Reserve substantial time before the deadline for cloud integration, real Cognito sign-in and troubleshooting. If time runs short, defer remaining P1 enhancements by agreement and deploy the verified P0 product.
+
+## 3. Detailed P0 task checklist
+
+### Task 1 — Local backend foundation (P0)
+
+- [ ] Define Python runtime, pinned dependencies, API app, health endpoints, common errors, settings, database session and transaction conventions.
+- [ ] Create Docker Compose local PostgreSQL, backend Dockerfile and worker entrypoint; .env.example with placeholders, .gitignore, Alembic, CI lint/test/build.
+- [ ] Create isolated local test database and synthetic seeds with repeatable reset only for test data.
+- [ ] Establish local versus production configuration and production fail-closed checks. No AWS services created or called.
+- [ ] Acceptance: clean checkout can start DB, migrate, run API/worker, obtain healthy response and execute initial tests. No secret committed.
+- [ ] Stop for human review before Task 2.
+
+### Task 2 — Authentication, event management and roles (P0)
+
+- [ ] Implement development-only organiser identity adapter as above and production Cognito access-token verifier (unit/integration tests with test keys; actual Cognito service verification deferred to release). Deny invalid signature, issuer, client, token usage and expiry.
+- [ ] Invite creation, secure one-time redemption, expiry, scoped session, CSRF, revocation and reissue for event-specific vendors/volunteers.
+- [ ] Event create/list/read/update; revision and stage transitions; timezone and ordering validation. Event ownership verified at every service boundary.
+- [ ] Role-specific event/participant reads, safe contact policy and audit logging. Use synthetic records until full participant onboarding in Task 4.
+- [ ] Acceptance: two organisers cannot access each other's events; vendor from event A cannot access event B or another vendor; volunteer sees only authorised assignments; invite replay and invalid transitions fail; production rejects local identities.
+- [ ] Stop for human review before Task 3.
+
+### Task 3 — Venue builder backend (P0)
+
+- [ ] Validate layout drafts and stable element IDs, bounds, dimensions, overlap, uniqueness, zones and utility/category restrictions.
+- [ ] Support repeated drag/move/resize edits via versioned geometry documents; preserve stable IDs, immutable published versions and planning revisions.
+- [ ] Publish atomically into derived stalls, loading bays, zones and facilities; freeze after allocation finalisation.
+- [ ] Acceptance: create layout with different stall sizes, edit positions and sizes, reject invalid overlap/bounds, publish and retrieve correct resource geometry. Reject stale draft updates and forbidden changes.
+- [ ] Stop for human review before Task 4.
+
+### Task 4 — Participant management and standard allocation (P0)
+
+- [ ] Complete vendor/volunteer onboarding, availability, ETA, required space, utilities, vehicle type and unload/setup duration; enforce state and role rules.
+- [ ] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview, manual pins, finalise with active unique assignments and explicit acknowledged exclusions.
+- [ ] Leave premium auction implementation for the separately approved P1 task. Standard allocation must function without it.
+- [ ] Acceptance: unequal sizes and utility requirements work; no two vendors share a stall; no-feasible-stall never assigned silently; stale preview and concurrent finalisation rejected.
+- [ ] Stop for human review before Task 5.
+
+### Task 5 — Scheduling and initial publication (P0)
+
+- [ ] Build immutable scheduling snapshot from current event revision and published resources.
+- [ ] Model integer minute intervals, vehicle/bay compatibility, bay availability, vendor duration, setup time, actual ETA/arrival, volunteer shift/availability, named simultaneous helper count and opening deadline.
+- [ ] Implement bounded CP-SAT using prioritised objective as specified in ARCHITECTURE.md. Return solver status and unresolved vendors; no invented solutions.
+- [ ] Implement independent validator, metrics calculation, proposed version and base revision. Persist job status, leases, retry/recovery and stale candidate handling in PostgreSQL.
+- [ ] Organiser preview and publish; revision-safe transaction, notifications and vendor acknowledgement of exact plan version.
+- [ ] Acceptance: repeatable synthetic scenario, no bay/helper overlap or incompatible assignments, arrival guard, infeasibility labelled, atomic publication and stale proposal invalidation.
+- [ ] Stop for human review before Task 6.
+
+### Task 6 — Live operations and dynamic replan (P0)
+
+- [ ] Vendor ETA, check-in, waiting, owner call, confirmed unloading start/end, setup, ready. Server time authority and audit trail.
+- [ ] Resource occupancy and named helper reservation at call/start; actual release at finish; transactions and partial unique indexes prevent double-booking.
+- [ ] Disruptions: ETA/absence, bay closure/reopening, volunteer unavailable/return, delay, duration correction, owner retraction. Preserve actual occupancy and frozen active/called assignments.
+- [ ] Revision increases on plan-impacting changes, durable coalesced job, propose replan from actual state; diff and reasons/metrics. Owner explicitly approves publication.
+- [ ] Setup issue reports notify organiser without changing schedule directly.
+- [ ] Acceptance: completed work preserved; occupied bay and unavailable helper not assigned; stale publication rejected; duplicate mutations safe; last safe plan and call guards work.
+- [ ] Stop for human review before Task 7.
+
+### Task 7 — In-event volunteer assistance (P0)
+
+- [ ] Opening transition records actual opening, preserves history and prevents new unloading schedules.
+- [ ] Zone contact and primary volunteer; only consented contact revealed, no automatic call.
+- [ ] Request category/description/priority and helper count; queue if capacity insufficient; assign eligible idle named volunteers or leave pending with reason.
+- [ ] Start, resolution, cancellation, safe requeue; release resources transactionally, notify participants and record vendor feedback separately.
+- [ ] Acceptance: vendor views own requests only, volunteers see assigned tasks only, no overlap with existing reservations, simultaneous requests cannot double-book helpers.
+- [ ] Stop for human review before Task 8.
+
+### Task 8 — Analytics, benchmark and full local integration (P0)
+
+- [ ] Setup/ready counts, delays and waiting metrics with explicit denominators; actual vs projected distinct; unresolved vendors, disruptions and plan revisions.
+- [ ] Reproducible synthetic FCFS vs CP-SAT benchmark using identical inputs and hard constraints; save seed and raw outputs. Compare scheduled count, timely readiness, average waiting, makespan and changes on replan; report regression honestly.
+- [ ] Run the full local end-to-end scenario and complete regression/test matrix for all implemented features. Verify migration, restart recovery and production configuration validation locally.
+- [ ] Document runnable local setup commands, actual test/benchmark results, gaps and AWS configuration placeholders.
+- [ ] Acceptance: no live AWS dependency; core workflow passes from clean checkout and synthetic data; backend ready for optional P1 work and deployment.
+- [ ] Stop for explicit human review and approval before P1 or release.
+
+## P1 — Separately approved local enhancements
+
+Premium auction is the first P1 task: auction open/close, server-clock deadline, minimum bid and increment, eligibility, one leading bid per vendor, reservation confirmation/decline/expiry and standard fallback. Use simulated premium charges only, transaction locks and idempotency. Test concurrent bids, deadline violations and fallback. Other P1 enhancements are considered independently and require approval. Follow the same stop-and-review gate after each P1 task.
+
+## AWS release gate (mandatory for P0 release; not a ninth local development task)
+
+- [ ] Request/confirm credits and access with the hackathon team. Check region, quotas, estimated usage and spending controls. **Obtain explicit approval before provisioning any services.**
+- [ ] Provision approved EC2, private RDS PostgreSQL, Cognito, VPC/security groups, IAM, EBS and CloudWatch. Prepare HTTPS/domain and actual environment configuration. If RDS is unavailable, use the documented EC2 PostgreSQL fallback only with approval.
+- [ ] Build/deploy API and worker containers; apply Alembic migrations; configure real Cognito and disable development-only identity mode. Configure CloudWatch retention/log collection and verified access permissions.
+- [ ] Run live smoke test for real organiser token, invited vendor session, tenant isolation, layout publish, scheduling worker through publication and live operations. Verify restart recovery and persistence; never run destructive checks on live data.
+- [ ] Refresh README with actual AWS services, working commands, known limitations and benchmark results. Secret scan, final demo, public repository and submission per official rules.
+- [ ] Stop for review; do not claim deployment passed unless smoke tests were run.
+
+## 4. Test matrix
+
+Use unit tests for pure logic and real PostgreSQL integration tests for transactions, constraints and concurrent requests. SQLite cannot establish PostgreSQL concurrency correctness. Keep tests deterministic with injectable clock and seed; test clock injection disabled in deployed production.
+
+| Area | Required failure cases / invariants |
+|---|---|
+| Authorization | Wrong JWT issuer/client/expiry; revoked sessions; expired or reused invite; cross-event ID substitution; vendor/volunteer permission escalation; missing CSRF |
+| Lifecycle | Invalid order, repeated transition, modifications to finalised geometry, no new schedule once OPEN |
+| Geometry | Negative/zero dimensions, rotated out-of-bounds, overlapping physical objects, duplicate code, incompatible utilities or dimensions, stale draft update |
+| Allocation | No fit, oversubscription, deterministic seed, manually pinned compatible stalls, stale preview, concurrent finalisation, unresolved vendor exclusion |
+| Auction | Below minimum/increment, after-close attempt, concurrent bids, bidder already leading elsewhere, incompatible stall, cancelled bid round, confirmation deadline and fallback |
+| Scheduling | Incompatible bay, no helper capacity, closed bay, shift boundary, early/late ETA, all unscheduled, time limit without feasible solution, no invalid overlaps |
+| Replan | Active/called freezes, overtime occupying bay, unavailable helper, rapid multiple changes, stale worker result, duplicate job, publication revision conflict |
+| Execution | Duplicate check-in, call while occupied/closed, simultaneous calls for one bay/helper, finish before start, repeated finish, premature READY |
+| Assistance | No available volunteers, insufficient helper count, simultaneous assignment, reassignment, safe cancellation, feedback vs formal closure, cross-vendor data leak |
+| Notifications | Only correct recipients, read not equal acknowledgement, outdated plan acknowledgement, duplicate retries |
+| Analytics | Zero denominators, unresolved vendor counts, plan vs actual separation, identical FCFS and optimiser inputs, no fabricated data |
+| Deployment | Container restart, database unavailable readiness, DB migration on empty and existing DB, TLS, safe logs, approved CORS origins |
+
+## 5. Demonstration fixture
+
+One fictional winter market with configurable zones, unequal stall footprints, electricity/water requirements, mixed vehicles and loading bays, volunteers with staggered shifts. Use a small human-readable scenario (around 8–12 vendors for walkthrough), and a separate larger seeded benchmark (~60 vendors, 3 bays, 8 helpers).
+
+Demonstrate:
+1. Organiser creates event and publishes custom venue.
+2. Invited vendors submit requirements; optional premium bidder wins a compatible stall while others use standard matching.
+3. Organiser schedules all feasible vendors; inspects unresolved cases, previews and publishes.
+4. Vendor checks in; organiser calls only when resources are free and confirms unloading.
+5. Inject a plausible delay or bay disruption; worker proposes replan preserving active operations. Organiser approves new version; affected vendors receive updates.
+6. Finish setup, record opening. Vendor requests additional help; available zone/backup volunteers assigned and task resolved.
+7. Show computed benchmark and explain constraints and tradeoffs, not made-up benefits.
+
+## 6. Definition of done
+
+- Requirement implemented using documented stack; API schema, migrations and authorization agree.
+- State changes and resource reservations are transactional, validated and auditable.
+- Relevant positive, negative and concurrency tests run and pass; documentation reflects real behaviour.
+- Full core flow reproducible from synthetic seed against the deployed API.
+- AWS usage, limitations and benchmark methodology accurately documented. Any feature not ready is explicitly marked as incomplete, not mocked as successful.
+- No frontend implementation or design instructions introduced by the backend agent unless the team separately requests them.
