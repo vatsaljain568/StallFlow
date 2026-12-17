@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.core.db import make_engine, make_session_factory
 from app.core.errors import install_error_handling
 from app.core.ratelimit import RateLimiter
+from app.modules.allocation.router import router as allocation_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import build_verifier
 from app.modules.events.router import router as events_router
@@ -52,7 +53,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "Idempotency-Key"],
         )
-    for router in (health.router, auth_router, events_router, participants_router, venue_router):
+    for router in (
+        health.router,
+        auth_router,
+        events_router,
+        participants_router,
+        venue_router,
+        allocation_router,
+    ):
         app.include_router(router, prefix=API_PREFIX)
     if not settings.is_production and TEST_CLIENT.is_dir():
         app.mount("/test-client", StaticFiles(directory=TEST_CLIENT, html=True))

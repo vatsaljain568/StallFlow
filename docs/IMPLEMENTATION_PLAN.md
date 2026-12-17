@@ -86,10 +86,10 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ### Task 4 — Participant management and standard allocation (P0)
 
-- [ ] Complete vendor/volunteer onboarding, availability, ETA, required space, utilities, vehicle type and unload/setup duration; enforce state and role rules.
-- [ ] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview with manual pins (including reserved stalls), finalise with active unique assignments and explicit acknowledged exclusions. Cancel releases the stall. Editing and acceptance rules for vendor and volunteer details; vendor stall availability in the venue response.
-- [ ] Leave premium auction implementation for the separately approved P1 task. Standard allocation must function without it.
-- [ ] Acceptance: unequal sizes and utility requirements work; no two vendors share a stall; no-feasible-stall never assigned silently; stale preview and concurrent finalisation rejected.
+- [x] Complete vendor/volunteer onboarding, availability, ETA, required space, utilities, vehicle type and unload/setup duration; enforce state and role rules.
+- [x] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview with manual pins (including reserved stalls), finalise with active unique assignments and explicit acknowledged exclusions. Cancel releases the stall. Editing and acceptance rules for vendor and volunteer details; vendor stall availability in the venue response.
+- [x] Leave premium auction implementation for the separately approved P1 task. Standard allocation must function without it.
+- [x] Acceptance: unequal sizes and utility requirements work; no two vendors share a stall; no-feasible-stall never assigned silently; stale preview and concurrent finalisation rejected.
 - [ ] Stop for human review before Task 5.
 
 ### Task 5 — Scheduling and initial publication (P0)

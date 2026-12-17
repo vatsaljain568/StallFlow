@@ -10,7 +10,7 @@ from app.modules.auth.principal import DbSession, Principal, current_principal, 
 from app.modules.events.access import member_event, not_found, owned_event, require_revision
 from app.modules.events.models import Event
 from app.modules.participants.models import Volunteer
-from app.modules.venue import service
+from app.modules.venue import service, views
 from app.modules.venue.geometry import validate
 from app.modules.venue.models import LoadingBay, Zone
 from app.modules.venue.schemas import (
@@ -106,16 +106,6 @@ def runtime(event: Event, bay: LoadingBay) -> dict:
     return {"closed": False, "availability_start_at": start, "availability_end_at": end}
 
 
-def vendor_view(element: dict) -> dict:
-    reserved = element["properties"]["stall_class"] == "RESERVED"
-    # Requirements (Task 4) and allocations (Task 5) do not exist yet.
-    return {
-        "availability": "UNAVAILABLE" if reserved else "AVAILABLE",
-        "compatible": None,
-        "incompatibility_reasons": [],
-    }
-
-
 @router.get("/venue")
 def read_venue(
     event_id: uuid.UUID,
@@ -130,6 +120,7 @@ def read_venue(
         str(bay.id): bay
         for bay in session.scalars(select(LoadingBay).where(LoadingBay.layout_version_id == row.id))
     }
+    viewer = views.VendorViewer(session, event, principal)
     elements = []
     for element in row.geometry:
         item = dict(element)
@@ -141,7 +132,7 @@ def read_venue(
             }
             item["runtime"] = runtime(event, bay)
         elif item["kind"] == "STALL" and principal.actor_type == "VENDOR":
-            item["vendor_view"] = vendor_view(item)
+            item["vendor_view"] = viewer.view(item["id"])
         elements.append(item)
     return {**service.document(row), "layout_version": row.version, "elements": elements}
 
@@ -185,9 +176,10 @@ def check_volunteers(session: Session, event_id, *ids) -> None:
                 raise not_found()
 
 
-def zone_view(zone: Zone, principal: Principal) -> dict:
+def zone_view(zone: Zone, principal: Principal, helpers: list | None = None) -> dict:
     view = {"id": zone.id, "event_id": zone.event_id, "name": zone.name}
-    # Consented helper contact details arrive with volunteer onboarding (Task 4).
+    if helpers is not None:
+        view["helpers"] = helpers
     if principal.actor_type == "ORGANISER":
         view |= {
             "primary_volunteer_id": zone.primary_volunteer_id,
@@ -231,7 +223,9 @@ def list_zones(
     rows = session.scalars(
         select(Zone).where(Zone.event_id == event_id).order_by(Zone.name, Zone.id)
     )
-    return {"items": [zone_view(row, principal) for row in rows], "next_cursor": None}
+    helpers = views.shared_helpers(session, principal)
+    items = [zone_view(row, principal, helpers.get(row.id)) for row in rows]
+    return {"items": items, "next_cursor": None}
 
 
 @router.patch("/zones/{zone_id}")
