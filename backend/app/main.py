@@ -7,16 +7,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app import health
-from app.auth.router import router as auth_router
-from app.auth.tokens import build_verifier
-from app.common.errors import install_error_handling
-from app.common.ratelimit import RateLimiter
-from app.config import Settings
-from app.db import make_engine, make_session_factory
-from app.events.router import router as events_router
-from app.participants.router import router as participants_router
-from app.venue.router import router as venue_router
+from app.api import health
+from app.core.config import Settings
+from app.core.db import make_engine, make_session_factory
+from app.core.errors import install_error_handling
+from app.core.ratelimit import RateLimiter
+from app.modules.auth.router import router as auth_router
+from app.modules.auth.tokens import build_verifier
+from app.modules.events.router import router as events_router
+from app.modules.participants.router import router as participants_router
+from app.modules.venue.router import router as venue_router
 
 API_PREFIX = "/api/v1"
 TEST_CLIENT = Path(__file__).resolve().parents[2] / "test-client"

@@ -217,7 +217,7 @@ Benchmarks run only for events with is_synthetic=true; the worker claims QUEUED 
 ## 11. Operations and security checklist
 
 - Production config via environment and secret management; no real values in repository.
-- Expected variables: DATABASE_URL, APP_ENV, PUBLIC_ORIGIN, COGNITO_REGION, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, SESSION_COOKIE_NAME, INVITE_TTL_MIN, SESSION_TTL_MIN, SOLVER_TIME_LIMIT_S, LOG_LEVEL, SESSION_SECRET, CLIENT_ORIGINS, REPLAN_SLIP_THRESHOLD_MIN, and for local/test only DEV_AUTH_ENABLED and DEV_AUTH_PUBLIC_KEY (production refuses to start if either is set). A local-only command (app.auth.dev_token) creates a git-ignored key pair and signs organiser tokens; it is not an HTTP route. Add only if required; .env.example contains placeholders.
+- Expected variables: DATABASE_URL, APP_ENV, PUBLIC_ORIGIN, COGNITO_REGION, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, SESSION_COOKIE_NAME, INVITE_TTL_MIN, SESSION_TTL_MIN, SOLVER_TIME_LIMIT_S, LOG_LEVEL, SESSION_SECRET, CLIENT_ORIGINS, REPLAN_SLIP_THRESHOLD_MIN, and for local/test only DEV_AUTH_ENABLED and DEV_AUTH_PUBLIC_KEY (production refuses to start if either is set). A local-only command (app.cli.dev_token) creates a git-ignored key pair and signs organiser tokens; it is not an HTTP route. Add only if required; .env.example contains placeholders.
 - TLS, restricted CORS/CSRF, rate limiting for invite exchange/bids, request size limits and input validation.
 - Audit actions without tokens, raw personal details, credentials or bid identities revealed across vendors.
 - Health endpoints liveness and DB readiness; structured logs with request ID/event ID, actor type, status, solve time.

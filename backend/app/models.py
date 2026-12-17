@@ -1,10 +1,10 @@
 """Imports every domain's tables so metadata is complete for migrations and tests."""
 
-from app.auth.models import Invitation, ParticipantSession, User
-from app.common.orm import AuditEvent, Base
-from app.events.models import Event
-from app.participants.models import Vendor, Volunteer
-from app.venue.models import LoadingBay, Stall, VenueLayout, Zone
+from app.core.orm import AuditEvent, Base
+from app.modules.auth.models import Invitation, ParticipantSession, User
+from app.modules.events.models import Event
+from app.modules.participants.models import Vendor, Volunteer
+from app.modules.venue.models import LoadingBay, Stall, VenueLayout, Zone
 
 __all__ = [
     "AuditEvent",

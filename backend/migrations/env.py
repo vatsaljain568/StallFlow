@@ -1,7 +1,7 @@
 from alembic import context
 
-from app.config import Settings
-from app.db import make_engine
+from app.core.config import Settings
+from app.core.db import make_engine
 from app.models import Base
 
 url = context.config.attributes.get("database_url") or Settings().database_url.get_secret_value()
