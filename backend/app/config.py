@@ -22,7 +22,17 @@ class Settings(BaseSettings):
     cognito_client_id: str | None = None
     dev_auth_enabled: bool = False
     dev_auth_public_key: str | None = None
+    session_cookie_name: str = "stallflow_session"
+    cookie_samesite: Literal["lax", "none"] = "lax"
+    session_ttl_min: int = 720
+    invite_ttl_min: int = 4320
+    exchange_limit_per_minute: int = 20
     worker_poll_seconds: float = 2.0
+
+    @property
+    def allowed_origins(self) -> set[str]:
+        listed = self.client_origins.split(",") + [self.public_origin or ""]
+        return {origin.strip().rstrip("/") for origin in listed if origin.strip()}
 
     @property
     def is_production(self) -> bool:

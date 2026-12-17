@@ -11,5 +11,37 @@
   <li>Database: <output id="ready">not checked</output></li>
 </ul>
 <pre id="detail"></pre>
+
+<h2>Organiser</h2>
+<p><label>Access token <input id="token" type="password" size="60" autocomplete="off"></label>
+<button id="me">Who am I</button></p>
+<p><label>Event name <input id="event-name" value="Winter Fest (synthetic)"></label>
+<button id="create-event">Create event</button>
+<button id="list-events">List events</button></p>
+<p><label>Event id <input id="event-id" size="40"></label>
+<button id="start-onboarding">Start onboarding</button></p>
+
+<h2>Invitation</h2>
+<p><select id="subject-type"><option>VENDOR</option><option>VOLUNTEER</option></select>
+<label>Vendor or volunteer id <input id="subject-id" size="40"></label>
+<button id="invite">Create invitation</button></p>
+<p><label>Invitation token <input id="invite-token" type="password" size="50" autocomplete="off"></label>
+<button id="exchange">Sign in with it</button>
+<button id="participant-me">Who am I (participant)</button>
+<button id="logout">Log out</button></p>
+
+<h2>Venue (uses the event id above)</h2>
+<p><label>Zone name <input id="zone-name" value="North"></label>
+<button id="create-zone">Create zone</button></p>
+<p><textarea id="layout" rows="14" cols="90"></textarea></p>
+<p><button id="load-draft">Load draft</button>
+<button id="save-draft">Save draft</button>
+<button id="publish">Publish</button>
+<button id="view-venue">View published venue</button></p>
+
+<h2>Last response</h2>
+<pre id="result"></pre>
 <script src="app.js"></script>
+<script src="events.js"></script>
+<script src="venue.js"></script>
 </html>
