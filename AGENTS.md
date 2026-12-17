@@ -51,15 +51,15 @@ Develop and test locally first. No AWS credits, live AWS credentials or provisio
 
 Use feature flags or explicit unavailable responses for deferred functionality. Never silently turn a fixture into a production substitute.
 
-## Suggested commands (once scaffold exists)
+## Suggested commands
 
 - `docker compose up -d db`
 - `uv run alembic upgrade head` (from backend with its environment configured)
 - `uv run pytest -q` (from backend)
 - `uv run ruff check . && uv run ruff format --check .` (from backend)
-- `uv run uvicorn app.main:app --reload` (from backend)
+- `uv run uvicorn app.main:create_app --factory --reload` (from backend)
 
-These commands are the intended contract for the initial scaffold, not claims that files already exist. If tooling changes, keep README and this file consistent.
+See README for the full local setup. If tooling changes, keep README and this file consistent.
 
 ## Safety and correctness
 
