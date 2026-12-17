@@ -64,7 +64,7 @@ A basic local test client in `test-client/` is used to check the backend as feat
 
 ## Quick start
 
-Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: health checks, organiser and participant sign-in, events with stage rules, invitations and role-scoped reads. The worker has no jobs yet.
+Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: health checks, organiser and participant sign-in, events with stage rules, invitations, role-scoped reads, zones and the venue builder API (draft, validate, publish, bay hours). The worker has no jobs yet.
 
 From the repository root:
 

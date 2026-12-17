@@ -16,6 +16,7 @@ from app.config import Settings
 from app.db import make_engine, make_session_factory
 from app.events.router import router as events_router
 from app.participants.router import router as participants_router
+from app.venue.router import router as venue_router
 
 API_PREFIX = "/api/v1"
 TEST_CLIENT = Path(__file__).resolve().parents[2] / "test-client"
@@ -51,7 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "Idempotency-Key"],
         )
-    for router in (health.router, auth_router, events_router, participants_router):
+    for router in (health.router, auth_router, events_router, participants_router, venue_router):
         app.include_router(router, prefix=API_PREFIX)
     if not settings.is_production and TEST_CLIENT.is_dir():
         app.mount("/test-client", StaticFiles(directory=TEST_CLIENT, html=True))

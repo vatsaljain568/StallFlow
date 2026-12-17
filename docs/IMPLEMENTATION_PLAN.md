@@ -78,10 +78,10 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ### Task 3 — Venue builder backend (P0)
 
-- [ ] Validate layout drafts and stable element IDs, bounds, dimensions, overlap, uniqueness, zone references and utility/category restrictions. Provide zone create/list/update.
-- [ ] Support repeated drag/move/resize edits via versioned geometry documents; preserve stable IDs, immutable published versions and planning revisions.
-- [ ] Publish atomically into derived stalls, loading bays and facilities, validating zone references; bay active flag; runtime bay-hours update; published venue response; freeze geometry after allocation finalisation.
-- [ ] Acceptance: create layout with different stall sizes, edit positions and sizes, report invalid overlap/bounds on save and block publication, publish and retrieve correct resource geometry. Reject stale draft updates and forbidden changes.
+- [x] Validate layout drafts and stable element IDs, bounds, dimensions, overlap, uniqueness, zone references and utility/category restrictions. Provide zone create/list/update.
+- [x] Support repeated drag/move/resize edits via versioned geometry documents; preserve stable IDs, immutable published versions and planning revisions.
+- [x] Publish atomically into derived stalls, loading bays and facilities, validating zone references; bay active flag; runtime bay-hours update; published venue response; freeze geometry after allocation finalisation.
+- [x] Acceptance: create layout with different stall sizes, edit positions and sizes, report invalid overlap/bounds on save and block publication, publish and retrieve correct resource geometry. Reject stale draft updates and forbidden changes.
 - [ ] Stop for human review before Task 4.
 
 ### Task 4 — Participant management and standard allocation (P0)
