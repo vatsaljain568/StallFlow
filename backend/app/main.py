@@ -1,14 +1,21 @@
 import logging
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app import health
+from app.auth.router import router as auth_router
+from app.auth.tokens import build_verifier
 from app.common.errors import install_error_handling
+from app.common.ratelimit import RateLimiter
 from app.config import Settings
 from app.db import make_engine, make_session_factory
+from app.events.router import router as events_router
+from app.participants.router import router as participants_router
 
 API_PREFIX = "/api/v1"
 TEST_CLIENT = Path(__file__).resolve().parents[2] / "test-client"
@@ -28,8 +35,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessions = make_session_factory(engine)
+    app.state.verifier = build_verifier(settings)
+    # Production requires SESSION_SECRET; locally a per-process key is enough.
+    secret = settings.session_secret
+    app.state.session_key = (
+        secret.get_secret_value() if secret else secrets.token_urlsafe(32)
+    ).encode()
+    app.state.exchange_limiter = RateLimiter(settings.exchange_limit_per_minute)
     install_error_handling(app)
-    app.include_router(health.router, prefix=API_PREFIX)
+    if settings.allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=sorted(settings.allowed_origins),
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "Idempotency-Key"],
+        )
+    for router in (health.router, auth_router, events_router, participants_router):
+        app.include_router(router, prefix=API_PREFIX)
     if not settings.is_production and TEST_CLIENT.is_dir():
         app.mount("/test-client", StaticFiles(directory=TEST_CLIENT, html=True))
     return app

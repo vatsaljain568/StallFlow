@@ -67,13 +67,13 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ### Task 2 — Authentication, event management and roles (P0)
 
-- [ ] Implement development-only organiser identity adapter as above and production Cognito access-token verifier (unit/integration tests with test keys; actual Cognito service verification deferred to release). Deny invalid signature, issuer, client, token usage and expiry.
-- [ ] Create minimal vendors and volunteers tables (identity, name, status) for invite and scope tests; Task 4 extends them. Add organiser display name (PATCH /me).
-- [ ] Local dev-token command for organiser login, and distinct invitation error codes.
-- [ ] Invite creation, secure one-time redemption, expiry, scoped session, CSRF, revocation and reissue for event-specific vendors/volunteers.
-- [ ] Event create/list/read/update; revision and stage transitions; timezone and ordering validation. Event ownership verified at every service boundary.
-- [ ] Role-specific event/participant reads, safe contact policy and audit logging. Use synthetic records until full participant onboarding in Task 4. Events carry the is_synthetic flag.
-- [ ] Acceptance: two organisers cannot access each other's events; vendor from event A cannot access event B or another vendor; volunteer sees only their own record (assignment visibility is tested in Tasks 5 and 7); invite replay and invalid transitions fail; production rejects local identities.
+- [x] Implement development-only organiser identity adapter as above and production Cognito access-token verifier (unit/integration tests with test keys; actual Cognito service verification deferred to release). Deny invalid signature, issuer, client, token usage and expiry.
+- [x] Create minimal vendors and volunteers tables (identity, name, status) for invite and scope tests; Task 4 extends them. Add organiser display name (PATCH /me).
+- [x] Local dev-token command for organiser login, and distinct invitation error codes.
+- [x] Invite creation, secure one-time redemption, expiry, scoped session, CSRF, revocation and reissue for event-specific vendors/volunteers.
+- [x] Event create/list/read/update; revision and stage transitions; timezone and ordering validation. Event ownership verified at every service boundary.
+- [x] Role-specific event/participant reads, safe contact policy and audit logging. Use synthetic records until full participant onboarding in Task 4. Events carry the is_synthetic flag.
+- [x] Acceptance: two organisers cannot access each other's events; vendor from event A cannot access event B or another vendor; volunteer sees only their own record (assignment visibility is tested in Tasks 5 and 7); invite replay and invalid transitions fail; production rejects local identities.
 - [ ] Stop for human review before Task 3.
 
 ### Task 3 — Venue builder backend (P0)

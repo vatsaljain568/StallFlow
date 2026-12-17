@@ -2,12 +2,17 @@ import threading
 
 import pytest
 from alembic import command
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
 from app.db import make_engine, make_session_factory, transaction
 from app.reset_test_db import alembic_config, reset_test_database
 from app.scheduling import worker
 from tests.conftest import TEST_DATABASE_URL, UNREACHABLE_URL, make_settings
+
+
+def alembic_head():
+    return ScriptDirectory.from_config(alembic_config(TEST_DATABASE_URL)).get_current_head()
 
 
 @pytest.fixture
@@ -22,7 +27,7 @@ def test_migrations_apply_to_an_empty_database_and_repeat(engine):
     command.upgrade(alembic_config(TEST_DATABASE_URL), "head")
     with engine.connect() as connection:
         version = connection.scalar(text("select version_num from alembic_version"))
-    assert version == "0001"
+    assert version == alembic_head()
 
 
 def test_transaction_commits_on_success_and_rolls_back_on_error(engine):
@@ -35,6 +40,8 @@ def test_transaction_commits_on_success_and_rolls_back_on_error(engine):
         raise RuntimeError
     with engine.connect() as connection:
         assert connection.execute(text("select n from probe")).scalars().all() == [1]
+    with engine.begin() as connection:
+        connection.execute(text("drop table probe"))
 
 
 @pytest.mark.parametrize(

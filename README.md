@@ -64,7 +64,7 @@ A basic local test client in `test-client/` is used to check the backend as feat
 
 ## Quick start
 
-Needs Docker, Python 3.12 and uv. No AWS account is needed. So far only the Task 1 foundation exists: health checks, error handling, configuration, migrations and an idle worker. No product features yet.
+Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: health checks, organiser and participant sign-in, events with stage rules, invitations and role-scoped reads. The worker has no jobs yet.
 
 From the repository root:
 
@@ -87,6 +87,15 @@ Then open http://localhost:8000/test-client/ (local test page) or http://localho
 curl -i http://localhost:8000/api/v1/health/live
 curl -i http://localhost:8000/api/v1/health/ready
 ```
+
+Local organiser login and synthetic data (from `backend/`):
+
+```bash
+uv run python -m app.auth.dev_token --user alice
+uv run python -m app.seed --user alice
+```
+
+Paste the token into the test page, or send it as `Authorization: Bearer <token>`. The seed prints an event, vendor and volunteer id to invite. Organiser login needs the server run with `uv`; the containers have no local login key.
 
 Worker, tests and lint (from `backend/`):
 
