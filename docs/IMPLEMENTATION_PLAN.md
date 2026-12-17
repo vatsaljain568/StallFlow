@@ -69,6 +69,7 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 - [ ] Implement development-only organiser identity adapter as above and production Cognito access-token verifier (unit/integration tests with test keys; actual Cognito service verification deferred to release). Deny invalid signature, issuer, client, token usage and expiry.
 - [ ] Create minimal vendors and volunteers tables (identity, name, status) for invite and scope tests; Task 4 extends them. Add organiser display name (PATCH /me).
+- [ ] Local dev-token command for organiser login, and distinct invitation error codes.
 - [ ] Invite creation, secure one-time redemption, expiry, scoped session, CSRF, revocation and reissue for event-specific vendors/volunteers.
 - [ ] Event create/list/read/update; revision and stage transitions; timezone and ordering validation. Event ownership verified at every service boundary.
 - [ ] Role-specific event/participant reads, safe contact policy and audit logging. Use synthetic records until full participant onboarding in Task 4. Events carry the is_synthetic flag.
@@ -79,14 +80,14 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 - [ ] Validate layout drafts and stable element IDs, bounds, dimensions, overlap, uniqueness, zone references and utility/category restrictions. Provide zone create/list/update.
 - [ ] Support repeated drag/move/resize edits via versioned geometry documents; preserve stable IDs, immutable published versions and planning revisions.
-- [ ] Publish atomically into derived stalls, loading bays and facilities, validating zone references; runtime bay-hours update; freeze geometry after allocation finalisation.
+- [ ] Publish atomically into derived stalls, loading bays and facilities, validating zone references; bay active flag; runtime bay-hours update; published venue response; freeze geometry after allocation finalisation.
 - [ ] Acceptance: create layout with different stall sizes, edit positions and sizes, report invalid overlap/bounds on save and block publication, publish and retrieve correct resource geometry. Reject stale draft updates and forbidden changes.
 - [ ] Stop for human review before Task 4.
 
 ### Task 4 — Participant management and standard allocation (P0)
 
 - [ ] Complete vendor/volunteer onboarding, availability, ETA, required space, utilities, vehicle type and unload/setup duration; enforce state and role rules.
-- [ ] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview with manual pins (including reserved stalls), finalise with active unique assignments and explicit acknowledged exclusions. Cancel releases the stall.
+- [ ] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview with manual pins (including reserved stalls), finalise with active unique assignments and explicit acknowledged exclusions. Cancel releases the stall. Editing and acceptance rules for vendor and volunteer details; vendor stall availability in the venue response.
 - [ ] Leave premium auction implementation for the separately approved P1 task. Standard allocation must function without it.
 - [ ] Acceptance: unequal sizes and utility requirements work; no two vendors share a stall; no-feasible-stall never assigned silently; stale preview and concurrent finalisation rejected.
 - [ ] Stop for human review before Task 5.
@@ -96,14 +97,14 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 - [ ] Build immutable scheduling snapshot from current event revision and published resources.
 - [ ] Model integer minute intervals, vehicle/bay compatibility, bay availability, vendor duration, setup time, actual ETA/arrival, volunteer shift/availability, named simultaneous helper count and opening deadline.
 - [ ] Implement bounded CP-SAT using prioritised objective as specified in ARCHITECTURE.md. Return solver status and unresolved vendors; no invented solutions.
-- [ ] Implement independent validator, metrics calculation, proposed version and base revision. Persist job status, leases, retry/recovery and stale candidate handling in PostgreSQL. Use deterministic solver settings in tests.
+- [ ] Implement independent validator, metrics calculation, proposed version and base revision. Persist job status, leases, retry/recovery and stale candidate handling in PostgreSQL. Use deterministic solver settings in tests. Job list and published-schedule responses as in API_CONTRACT.md section 12.
 - [ ] Organiser preview and publish; revision-safe transaction, notifications and vendor acknowledgement of exact plan version.
 - [ ] Acceptance: repeatable synthetic scenario, no bay/helper overlap or incompatible assignments, arrival guard, infeasibility labelled, atomic publication and stale proposal invalidation.
 - [ ] Stop for human review before Task 6.
 
 ### Task 6 — Live operations and dynamic replan (P0)
 
-- [ ] Vendor no-show and reinstatement. Vendor ETA, check-in, waiting, owner call, confirmed unloading start/end, setup, ready. Server time authority and audit trail.
+- [ ] Operations snapshot, recorded-time corrections and REQUIREMENT_CORRECTION. Vendor no-show and reinstatement. Vendor ETA, check-in, waiting, owner call, confirmed unloading start/end, setup, ready. Server time authority and audit trail.
 - [ ] Resource occupancy and named helper reservation at call/start; actual release at finish; transactions and partial unique indexes prevent double-booking.
 - [ ] Disruptions: ETA/absence, bay closure/reopening, volunteer unavailable/return, delay, duration correction, owner retraction. Preserve actual occupancy and frozen active/called assignments.
 - [ ] Per-assignment validity; revision increases and replan is queued only on material changes (ARCHITECTURE.md section 8); durable coalesced job, propose replan from actual state; diff and reasons/metrics. Owner explicitly approves publication.
@@ -116,6 +117,7 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 - [ ] Opening transition records actual opening, preserves history and prevents new unloading schedules.
 - [ ] Zone contact and primary volunteer; only consented contact revealed, no automatic call.
 - [ ] Request category/description/priority and helper count; queue if capacity insufficient; assign eligible idle named volunteers or leave pending with reason.
+- [ ] Priority/helper-count changes, notes, eligible-volunteer list and volunteer task history.
 - [ ] Start, resolution, cancellation, safe requeue; release resources transactionally, notify participants and record vendor feedback separately.
 - [ ] Acceptance: vendor views own requests only, volunteers see assigned tasks only, no overlap with existing reservations, simultaneous requests cannot double-book helpers.
 - [ ] Stop for human review before Task 8.
@@ -123,6 +125,7 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 ### Task 8 — Analytics, benchmark and full local integration (P0)
 
 - [ ] Setup/ready counts, delays and waiting metrics with explicit denominators; actual vs projected distinct; unresolved vendors, disruptions and plan revisions.
+- [ ] Analytics response as in API_CONTRACT.md section 12; benchmark run list.
 - [ ] Reproducible synthetic FCFS vs CP-SAT benchmark using identical inputs and hard constraints; save seed and raw outputs. Compare scheduled count, timely readiness, average waiting, makespan and changes on replan; report regression honestly.
 - [ ] Run the full local end-to-end scenario and complete regression/test matrix for all implemented features. Verify migration, restart recovery and production configuration validation locally.
 - [ ] Document runnable local setup commands, actual test/benchmark results, gaps and AWS configuration placeholders.

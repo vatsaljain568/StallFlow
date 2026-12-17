@@ -1,6 +1,6 @@
 # StallFlow — Backend Architecture
 
-Version 1.1 | Team Cold Start | Backend-only specification
+Version 1.2 | Team Cold Start | Backend-only specification
 
 ## 1. Stack (locked)
 
@@ -138,6 +138,7 @@ UUID primary keys; server timestamps in UTC, aware datetime. Event IDs on all ev
 | disruptions | id, event_id, type, actor, affected entity, details JSONB, created_at |
 | scheduling_jobs | id, event_id, target_revision, trigger, status QUEUED/RUNNING/DONE/FAILED/STALE, attempts, lease_until, error_code; partial unique event/target_revision among QUEUED/RUNNING |
 | assistance_requests | id, event_id, vendor_id, category, description, requested_helpers, priority, state, resolution_note, created_at, started_at, resolved_at |
+| assistance_notes | id, event_id, assistance_request_id, actor_type/id, note, created_at; append-only |
 | notifications | id, event_id, subject_type ORGANISER/VENDOR/VOLUNTEER, subject_id, kind, payload, created_at, read_at, schedule_version_id nullable |
 | benchmark_runs | id, event_id, seed, status, scenario, inputs JSONB, results JSONB, created_at, completed_at |
 | audit_events | id, event_id, actor_type/id, action, entity_id, metadata JSONB, timestamp |
@@ -216,7 +217,7 @@ Benchmarks run only for events with is_synthetic=true; the worker claims QUEUED 
 ## 11. Operations and security checklist
 
 - Production config via environment and secret management; no real values in repository.
-- Expected variables: DATABASE_URL, APP_ENV, PUBLIC_ORIGIN, COGNITO_REGION, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, SESSION_COOKIE_NAME, INVITE_TTL_MIN, SESSION_TTL_MIN, SOLVER_TIME_LIMIT_S, LOG_LEVEL, SESSION_SECRET, CLIENT_ORIGINS, REPLAN_SLIP_THRESHOLD_MIN, and for local/test only DEV_AUTH_ENABLED and DEV_AUTH_PUBLIC_KEY (production refuses to start if either is set). Add only if required; .env.example contains placeholders.
+- Expected variables: DATABASE_URL, APP_ENV, PUBLIC_ORIGIN, COGNITO_REGION, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, SESSION_COOKIE_NAME, INVITE_TTL_MIN, SESSION_TTL_MIN, SOLVER_TIME_LIMIT_S, LOG_LEVEL, SESSION_SECRET, CLIENT_ORIGINS, REPLAN_SLIP_THRESHOLD_MIN, and for local/test only DEV_AUTH_ENABLED and DEV_AUTH_PUBLIC_KEY (production refuses to start if either is set). A local-only command (app.auth.dev_token) creates a git-ignored key pair and signs organiser tokens; it is not an HTTP route. Add only if required; .env.example contains placeholders.
 - TLS, restricted CORS/CSRF, rate limiting for invite exchange/bids, request size limits and input validation.
 - Audit actions without tokens, raw personal details, credentials or bid identities revealed across vendors.
 - Health endpoints liveness and DB readiness; structured logs with request ID/event ID, actor type, status, solve time.
