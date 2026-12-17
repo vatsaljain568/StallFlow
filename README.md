@@ -24,7 +24,7 @@ The backend is intended to be integrated with a separately designed web applicat
 
 ## Backend stack
 
-Python 3.12 • FastAPI • Uvicorn • Pydantic v2 • SQLAlchemy 2 • psycopg 3 • Alembic • PostgreSQL 16 • Google OR-Tools CP-SAT • pytest • Docker Compose • Caddy • GitHub Actions.
+Python 3.12 • FastAPI • Uvicorn • Pydantic v2 • SQLAlchemy 2 • psycopg 3 • Alembic • PostgreSQL 16 • Google OR-Tools CP-SAT • pytest • uv • Ruff • Docker Compose • Caddy • GitHub Actions.
 
 ## AWS services
 
@@ -70,7 +70,7 @@ Intended workflow: start the local PostgreSQL container, apply Alembic migration
 
 ## Hackathon submission
 
-Build during the event window. Publish one public source repository, write-up and a public/unlisted YouTube demonstration under three minutes by the event deadline. Explain AWS usage, credit external work and disclose the AI coding tools actually used. Avoid committing private vendor information or secrets. Official rules: https://www.wemakedevs.org/aws/winter/rules
+Build window: from 17 December 2026, 08:00 IST. Deadline: midnight IST on Sunday 20 December; treat it as 00:00 at the start of that day until confirmed. Publish one public source repository, write-up and a public/unlisted YouTube demonstration under three minutes that shows AWS use. Explain AWS usage, credit external work and disclose the AI coding tools actually used. Avoid committing private vendor information or secrets. Official rules: https://www.wemakedevs.org/aws/winter/rules
 
 ## Status
 

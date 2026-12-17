@@ -20,7 +20,7 @@ If specifications conflict, flag the conflict and resolve it with the team befor
 
 ## Locked technical decisions
 
-- Python 3.12, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2, psycopg 3, Alembic, PostgreSQL 16, Google OR-Tools CP-SAT, pytest.
+- Python 3.12, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2, psycopg 3, Alembic, PostgreSQL 16, Google OR-Tools CP-SAT, pytest, uv (locked dependencies), Ruff.
 - Modular monolith plus a small database-backed scheduling worker from the same backend codebase. REST JSON under `/api/v1`; polling for live updates.
 - AWS: EC2, RDS for PostgreSQL, Cognito User Pool, CloudWatch; IAM, VPC/security groups and EBS for infrastructure. Docker Compose, Caddy, GitHub Actions. Local PostgreSQL in Docker for development; production RDS preferred. See architecture for fallback and optional services.
 - Cognito access token for organisers; event-scoped, expiring, one-time invitation tokens exchanged for server-side sessions for vendors and volunteers.
@@ -50,9 +50,10 @@ Use feature flags or explicit unavailable responses for deferred functionality. 
 ## Suggested commands (once scaffold exists)
 
 - `docker compose up -d db`
-- `alembic upgrade head` (from backend with its environment configured)
-- `pytest -q` (from backend)
-- `uvicorn app.main:app --reload` (from backend)
+- `uv run alembic upgrade head` (from backend with its environment configured)
+- `uv run pytest -q` (from backend)
+- `uv run ruff check . && uv run ruff format --check .` (from backend)
+- `uv run uvicorn app.main:app --reload` (from backend)
 
 These commands are the intended contract for the initial scaffold, not claims that files already exist. If tooling changes, keep README and this file consistent.
 

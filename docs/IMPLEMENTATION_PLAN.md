@@ -1,12 +1,29 @@
 # StallFlow — Implementation Plan
 
-Team Cold Start | Scope v1 | Backend only
+Team Cold Start | Scope v1 | Backend only | Clarified 17 December 2026
 
 ## 1. Implementation strategy
 
 Treat this as a short hackathon, not an enterprise rewrite. Implement one end-to-end operational path first; add all locked enhancements in priority order. P0 means essential to the demonstrated product; P1 means planned, but implement once the core is working. P1 does not mean the idea is rejected. Do not sacrifice data integrity, authentication or the working demo to finish a secondary feature.
 
 Read AGENTS.md, PRD.md, ARCHITECTURE.md and the relevant API_CONTRACT.md section before each task. Record completed tasks and changed assumptions here as work advances, using evidence from tests.
+
+### Timeline
+
+- Build window opens 17 December 2026, 08:00 IST. Repository history must fall inside the event dates.
+- Submissions close "midnight on Sunday, December 20" IST. The official pages do not say which end of that day, so **treat the deadline as 00:00 IST at the start of 20 December** until the organisers confirm.
+- Team target (adjustable): start the AWS release gate no later than 09:00 IST on 19 December.
+- Submission: public repository, YouTube demo under three minutes (public or unlisted) that shows AWS use, and a short write-up covering the problem, build, AWS and AI coding tools.
+- Sources: https://www.wemakedevs.org/aws/winter and https://www.wemakedevs.org/aws/winter/rules (checked 17 December 2026).
+
+### Open deployment prerequisites (team to provide before the release gate)
+
+| Item | Status |
+|---|---|
+| Domain or host name for TLS | Open |
+| Client origin(s) and where the client is hosted | Open |
+| Cognito callback and logout URLs | Open (depend on client origin) |
+| AWS credits, account access and region | Open |
 
 ## 2. Local-first development and approval gates
 
@@ -41,7 +58,7 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ### Task 1 — Local backend foundation (P0)
 
-- [ ] Define Python runtime, pinned dependencies, API app, health endpoints, common errors, settings, database session and transaction conventions.
+- [ ] Define Python runtime, `uv` locked dependencies, Ruff lint/format, API app, health endpoints, common errors, settings, database session and transaction conventions.
 - [ ] Create Docker Compose local PostgreSQL, backend Dockerfile and worker entrypoint; .env.example with placeholders, .gitignore, Alembic, CI lint/test/build.
 - [ ] Create isolated local test database and synthetic seeds with repeatable reset only for test data.
 - [ ] Establish local versus production configuration and production fail-closed checks. No AWS services created or called.
@@ -51,24 +68,25 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 ### Task 2 — Authentication, event management and roles (P0)
 
 - [ ] Implement development-only organiser identity adapter as above and production Cognito access-token verifier (unit/integration tests with test keys; actual Cognito service verification deferred to release). Deny invalid signature, issuer, client, token usage and expiry.
+- [ ] Create minimal vendors and volunteers tables (identity, name, status) for invite and scope tests; Task 4 extends them. Add organiser display name (PATCH /me).
 - [ ] Invite creation, secure one-time redemption, expiry, scoped session, CSRF, revocation and reissue for event-specific vendors/volunteers.
 - [ ] Event create/list/read/update; revision and stage transitions; timezone and ordering validation. Event ownership verified at every service boundary.
-- [ ] Role-specific event/participant reads, safe contact policy and audit logging. Use synthetic records until full participant onboarding in Task 4.
-- [ ] Acceptance: two organisers cannot access each other's events; vendor from event A cannot access event B or another vendor; volunteer sees only authorised assignments; invite replay and invalid transitions fail; production rejects local identities.
+- [ ] Role-specific event/participant reads, safe contact policy and audit logging. Use synthetic records until full participant onboarding in Task 4. Events carry the is_synthetic flag.
+- [ ] Acceptance: two organisers cannot access each other's events; vendor from event A cannot access event B or another vendor; volunteer sees only their own record (assignment visibility is tested in Tasks 5 and 7); invite replay and invalid transitions fail; production rejects local identities.
 - [ ] Stop for human review before Task 3.
 
 ### Task 3 — Venue builder backend (P0)
 
-- [ ] Validate layout drafts and stable element IDs, bounds, dimensions, overlap, uniqueness, zones and utility/category restrictions.
+- [ ] Validate layout drafts and stable element IDs, bounds, dimensions, overlap, uniqueness, zone references and utility/category restrictions. Provide zone create/list/update.
 - [ ] Support repeated drag/move/resize edits via versioned geometry documents; preserve stable IDs, immutable published versions and planning revisions.
-- [ ] Publish atomically into derived stalls, loading bays, zones and facilities; freeze after allocation finalisation.
-- [ ] Acceptance: create layout with different stall sizes, edit positions and sizes, reject invalid overlap/bounds, publish and retrieve correct resource geometry. Reject stale draft updates and forbidden changes.
+- [ ] Publish atomically into derived stalls, loading bays and facilities, validating zone references; runtime bay-hours update; freeze geometry after allocation finalisation.
+- [ ] Acceptance: create layout with different stall sizes, edit positions and sizes, report invalid overlap/bounds on save and block publication, publish and retrieve correct resource geometry. Reject stale draft updates and forbidden changes.
 - [ ] Stop for human review before Task 4.
 
 ### Task 4 — Participant management and standard allocation (P0)
 
 - [ ] Complete vendor/volunteer onboarding, availability, ETA, required space, utilities, vehicle type and unload/setup duration; enforce state and role rules.
-- [ ] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview, manual pins, finalise with active unique assignments and explicit acknowledged exclusions.
+- [ ] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview with manual pins (including reserved stalls), finalise with active unique assignments and explicit acknowledged exclusions. Cancel releases the stall.
 - [ ] Leave premium auction implementation for the separately approved P1 task. Standard allocation must function without it.
 - [ ] Acceptance: unequal sizes and utility requirements work; no two vendors share a stall; no-feasible-stall never assigned silently; stale preview and concurrent finalisation rejected.
 - [ ] Stop for human review before Task 5.
@@ -78,19 +96,19 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 - [ ] Build immutable scheduling snapshot from current event revision and published resources.
 - [ ] Model integer minute intervals, vehicle/bay compatibility, bay availability, vendor duration, setup time, actual ETA/arrival, volunteer shift/availability, named simultaneous helper count and opening deadline.
 - [ ] Implement bounded CP-SAT using prioritised objective as specified in ARCHITECTURE.md. Return solver status and unresolved vendors; no invented solutions.
-- [ ] Implement independent validator, metrics calculation, proposed version and base revision. Persist job status, leases, retry/recovery and stale candidate handling in PostgreSQL.
+- [ ] Implement independent validator, metrics calculation, proposed version and base revision. Persist job status, leases, retry/recovery and stale candidate handling in PostgreSQL. Use deterministic solver settings in tests.
 - [ ] Organiser preview and publish; revision-safe transaction, notifications and vendor acknowledgement of exact plan version.
 - [ ] Acceptance: repeatable synthetic scenario, no bay/helper overlap or incompatible assignments, arrival guard, infeasibility labelled, atomic publication and stale proposal invalidation.
 - [ ] Stop for human review before Task 6.
 
 ### Task 6 — Live operations and dynamic replan (P0)
 
-- [ ] Vendor ETA, check-in, waiting, owner call, confirmed unloading start/end, setup, ready. Server time authority and audit trail.
+- [ ] Vendor no-show and reinstatement. Vendor ETA, check-in, waiting, owner call, confirmed unloading start/end, setup, ready. Server time authority and audit trail.
 - [ ] Resource occupancy and named helper reservation at call/start; actual release at finish; transactions and partial unique indexes prevent double-booking.
 - [ ] Disruptions: ETA/absence, bay closure/reopening, volunteer unavailable/return, delay, duration correction, owner retraction. Preserve actual occupancy and frozen active/called assignments.
-- [ ] Revision increases on plan-impacting changes, durable coalesced job, propose replan from actual state; diff and reasons/metrics. Owner explicitly approves publication.
+- [ ] Per-assignment validity; revision increases and replan is queued only on material changes (ARCHITECTURE.md section 8); durable coalesced job, propose replan from actual state; diff and reasons/metrics. Owner explicitly approves publication.
 - [ ] Setup issue reports notify organiser without changing schedule directly.
-- [ ] Acceptance: completed work preserved; occupied bay and unavailable helper not assigned; stale publication rejected; duplicate mutations safe; last safe plan and call guards work.
+- [ ] Acceptance: completed work preserved; occupied bay and unavailable helper not assigned; stale publication rejected; duplicate mutations safe; on-plan check-in/start/finish queue no replan and leave other calls usable; last safe plan and call guards work.
 - [ ] Stop for human review before Task 7.
 
 ### Task 7 — In-event volunteer assistance (P0)
@@ -145,11 +163,11 @@ Use unit tests for pure logic and real PostgreSQL integration tests for transact
 
 ## 5. Demonstration fixture
 
-One fictional winter market with configurable zones, unequal stall footprints, electricity/water requirements, mixed vehicles and loading bays, volunteers with staggered shifts. Use a small human-readable scenario (around 8–12 vendors for walkthrough), and a separate larger seeded benchmark (~60 vendors, 3 bays, 8 helpers).
+One fictional winter market with configurable zones, unequal stall footprints, electricity/water requirements, mixed vehicles and loading bays, volunteers with staggered shifts. Seed event times relative to the current time so live operations work against the real server clock; never enable a fake clock in deployment. Use a small human-readable scenario (around 8–12 vendors for walkthrough), and a separate larger seeded benchmark (~60 vendors, 3 bays, 8 helpers).
 
 Demonstrate:
 1. Organiser creates event and publishes custom venue.
-2. Invited vendors submit requirements; optional premium bidder wins a compatible stall while others use standard matching.
+2. Invited vendors submit requirements and are matched to standard stalls. If the P1 auction is complete and verified, a premium bidder first wins a compatible stall; otherwise the demo shows standard matching only and the auction is reported as unavailable.
 3. Organiser schedules all feasible vendors; inspects unresolved cases, previews and publishes.
 4. Vendor checks in; organiser calls only when resources are free and confirms unloading.
 5. Inject a plausible delay or bay disruption; worker proposes replan preserving active operations. Organiser approves new version; affected vendors receive updates.
