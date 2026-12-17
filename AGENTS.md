@@ -4,7 +4,11 @@ Team Cold Start | Frozen product scope v1 | 17 December 2026
 
 ## Mission and authority
 
-Build the backend of StallFlow, a web-based festive-event operations platform. Do not design or generate frontend code, components, styling, layouts or visual assets. The other developer designs the frontend independently; expose the documented backend capabilities, including geometry for the drag-and-drop venue builder.
+Build the backend of StallFlow, a web-based festive-event operations platform, and expose the documented capabilities, including geometry for the drag-and-drop venue builder.
+
+Frontend work is allowed in two forms only:
+- **Test client (now):** a basic, unstyled page for exercising implemented backend features locally. Plain HTML and JavaScript with no build step, in `test-client/`. It covers only what the backend already does, is not the product UI and is not deployed to production.
+- **Final frontend (later):** built from the design document the team provides. Do not start it, or invent its visual design, before that document is given. The API contract wins where the design disagrees.
 
 Read this file first. Then read only the relevant specification sections for the task.
 
@@ -47,15 +51,15 @@ Develop and test locally first. No AWS credits, live AWS credentials or provisio
 
 Use feature flags or explicit unavailable responses for deferred functionality. Never silently turn a fixture into a production substitute.
 
-## Suggested commands (once scaffold exists)
+## Suggested commands
 
 - `docker compose up -d db`
 - `uv run alembic upgrade head` (from backend with its environment configured)
 - `uv run pytest -q` (from backend)
 - `uv run ruff check . && uv run ruff format --check .` (from backend)
-- `uv run uvicorn app.main:app --reload` (from backend)
+- `uv run uvicorn app.main:create_app --factory --reload` (from backend)
 
-These commands are the intended contract for the initial scaffold, not claims that files already exist. If tooling changes, keep README and this file consistent.
+See README for the full local setup. If tooling changes, keep README and this file consistent.
 
 ## Safety and correctness
 

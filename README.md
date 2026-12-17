@@ -60,13 +60,45 @@ stallflow/
 └── .github/workflows/
 ```
 
-A separately designed frontend may be added by the team. Its integration boundary is the REST API.
+A basic local test client in `test-client/` is used to check the backend as features are built. The final frontend will be built later from the team's design document. Both integrate only through the REST API.
 
 ## Quick start
 
-This package is the initial implementation specification; it contains no executable application yet. Implement the scaffold in the order described in the implementation plan. Once it exists, document the exact install command, local environment variables, database migration, test and seed commands here. Do not insert pretend deployment URLs, credentials or benchmark results.
+Needs Docker, Python 3.12 and uv. No AWS account is needed. So far only the Task 1 foundation exists: health checks, error handling, configuration, migrations and an idle worker. No product features yet.
 
-Intended workflow: start the local PostgreSQL container, apply Alembic migrations, seed synthetic data, run the FastAPI service and run pytest. Use the generated OpenAPI document to verify the implemented API.
+From the repository root:
+
+```bash
+cp .env.example .env
+docker compose up -d --wait db
+```
+
+From `backend/`:
+
+```bash
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:create_app --factory --reload
+```
+
+Then open http://localhost:8000/test-client/ (local test page) or http://localhost:8000/docs (OpenAPI).
+
+```bash
+curl -i http://localhost:8000/api/v1/health/live
+curl -i http://localhost:8000/api/v1/health/ready
+```
+
+Worker, tests and lint (from `backend/`):
+
+```bash
+uv run python -m app.scheduling.worker
+uv run pytest -q
+uv run ruff check . && uv run ruff format --check .
+```
+
+Tests use the `stallflow_test` database. To drop and re-migrate it (it refuses any other database): `APP_ENV=test DATABASE_URL=postgresql+psycopg://stallflow:stallflow_local@127.0.0.1:5432/stallflow_test uv run python -m app.reset_test_db`.
+
+To run the API and worker in containers instead: `docker compose --profile app up --build` (apply migrations first).
 
 ## Hackathon submission
 
