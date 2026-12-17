@@ -60,7 +60,7 @@ stallflow/
 └── .github/workflows/
 ```
 
-A separately designed frontend may be added by the team. Its integration boundary is the REST API.
+A basic local test client in `test-client/` is used to check the backend as features are built. The final frontend will be built later from the team's design document. Both integrate only through the REST API.
 
 ## Quick start
 
