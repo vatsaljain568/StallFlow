@@ -25,6 +25,7 @@ from app.modules.participants.schemas import (
     VolunteerOut,
     VolunteerPatch,
 )
+from app.modules.scheduling.service import mark_stale
 from app.modules.venue.models import Zone
 
 router = APIRouter(prefix="/events/{event_id}", tags=["participants"])
@@ -115,6 +116,7 @@ def move(session, principal, event, vendor, status: str, action: str, **details)
     vendor.status, vendor.status_updated_at = status, now()
     session.flush()
     bump(event)
+    mark_stale(session, event)
     audit(session, principal, event.id, action, vendor.id, **details)
     return vendor_view(vendor)
 
@@ -298,6 +300,7 @@ def update_volunteer(
         raise ApiError(422, "VALIDATION_ERROR", "The shift must start before it ends.")
     session.flush()
     bump(event)
+    mark_stale(session, event)
     audit(session, principal, event.id, "volunteer.updated", volunteer.id, fields=sorted(changes))
     return volunteer_view(session, volunteer)
 
@@ -334,5 +337,6 @@ def set_availability(
         )
     session.flush()
     bump(event)
+    mark_stale(session, event)
     audit(session, principal, event.id, "volunteer.availability", volunteer.id)
     return volunteer_view(session, volunteer)

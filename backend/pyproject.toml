@@ -20,7 +20,10 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient`",
+    "ignore:Bitwise inversion:DeprecationWarning",  # raised inside ortools on import
+]
 
 [tool.ruff]
 line-length = 100

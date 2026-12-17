@@ -10,6 +10,7 @@ from app.modules.auth.principal import DbSession, Principal, current_principal, 
 from app.modules.events.access import member_event, not_found, owned_event, require_revision
 from app.modules.events.models import Event
 from app.modules.participants.models import Volunteer
+from app.modules.scheduling.service import mark_stale
 from app.modules.venue import service, views
 from app.modules.venue.geometry import validate
 from app.modules.venue.models import LoadingBay, Zone
@@ -159,6 +160,7 @@ def change_bay_hours(
     if start >= end:
         raise ApiError(422, "VALIDATION_ERROR", "The bay must open before it closes.")
     event.planning_revision += 1
+    mark_stale(session, event)
     audit(session, principal, event.id, "loading_bay.hours_changed", bay.id)
     return {
         "id": bay.id,

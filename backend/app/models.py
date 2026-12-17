@@ -5,10 +5,22 @@ from app.core.orm import AuditEvent, Base
 from app.modules.allocation.models import AllocationCandidate, StallAllocation
 from app.modules.auth.models import Invitation, ParticipantSession, User
 from app.modules.events.models import Event
+from app.modules.notifications.models import Notification
 from app.modules.participants.models import Unavailability, Vendor, Volunteer
+from app.modules.scheduling.models import (
+    ScheduleAssignment,
+    ScheduleHelper,
+    ScheduleVersion,
+    SchedulingJob,
+)
 from app.modules.venue.models import LoadingBay, Stall, VenueLayout, Zone
 
 __all__ = [
+    "Notification",
+    "ScheduleAssignment",
+    "ScheduleHelper",
+    "ScheduleVersion",
+    "SchedulingJob",
     "AllocationCandidate",
     "IdempotencyRecord",
     "StallAllocation",

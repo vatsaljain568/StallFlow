@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     session_ttl_min: int = 720
     invite_ttl_min: int = 4320
     exchange_limit_per_minute: int = 20
+    solver_time_limit_s: float = 5.0
     worker_poll_seconds: float = 2.0
 
     @property

@@ -1,17 +1,21 @@
-"""Worker entrypoint. Job claiming and solving arrive in Task 5; for now it checks the database."""
+"""Worker entrypoint: runs queued scheduling jobs."""
 
 import logging
 import signal
 import threading
 
+from sqlalchemy.exc import SQLAlchemyError
+
 from app.core.config import Settings
-from app.core.db import is_reachable, make_engine
+from app.core.db import is_reachable, make_engine, make_session_factory
+from app.modules.scheduling.jobs import run_once
 
 logger = logging.getLogger("stallflow.worker")
 
 
 def run(settings: Settings, stop: threading.Event, once: bool = False) -> bool:
     engine = make_engine(settings.database_url.get_secret_value())
+    sessions = make_session_factory(engine)
     healthy = None
     try:
         while not stop.is_set():
@@ -19,9 +23,16 @@ def run(settings: Settings, stop: threading.Event, once: bool = False) -> bool:
             if reachable != healthy:
                 logger.info("database %s", "reachable" if reachable else "unreachable")
                 healthy = reachable
+            worked = False
+            if reachable:
+                try:
+                    worked = run_once(sessions, settings)
+                except SQLAlchemyError as error:  # e.g. migrations not applied yet
+                    logger.error("could not take a job: %s", type(error).__name__)
             if once:
                 break
-            stop.wait(settings.worker_poll_seconds)
+            if not worked:
+                stop.wait(settings.worker_poll_seconds)
     finally:
         engine.dispose()
     return bool(healthy)
@@ -33,7 +44,7 @@ def main() -> None:
     stop = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())
-    logger.info("worker started; no job types are implemented yet")
+    logger.info("worker started")
     run(settings, stop)
 
 

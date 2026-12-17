@@ -17,6 +17,7 @@ from app.modules.events.schemas import (
     TransitionIn,
     check_order,
 )
+from app.modules.scheduling.snapshot import published_plan
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -107,11 +108,10 @@ def update_event(
     return EventOut.model_validate(event)
 
 
-def blockers(event: Event, target: str) -> list[str]:
+def blockers(session: Session, event: Event, target: str) -> list[str]:
     if event.stage != PREVIOUS_STAGE[target]:
         return [f"The event must be {PREVIOUS_STAGE[target]}; it is {event.stage}."]
-    # Schedules arrive in Task 5, so no event can have a published one yet.
-    if target == "SETUP_ACTIVE":
+    if target == "SETUP_ACTIVE" and not published_plan(session, event.id):
         return ["A published schedule is required."]
     # Tasks 6 and 7 add the unloading and assistance checks for CLOSED.
     return []
@@ -126,7 +126,7 @@ def transition(
 ) -> EventOut:
     event = owned_event(session, principal, event_id, lock=True)
     require_revision(event, body.expected_revision)
-    problems = blockers(event, body.target_stage)
+    problems = blockers(session, event, body.target_stage)
     if problems:
         raise ApiError(
             409, "INVALID_TRANSITION", "That stage change is not allowed.", {"blockers": problems}

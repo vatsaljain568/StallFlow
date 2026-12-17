@@ -16,7 +16,9 @@ from app.modules.allocation.router import router as allocation_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import build_verifier
 from app.modules.events.router import router as events_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.participants.router import router as participants_router
+from app.modules.scheduling.router import router as scheduling_router
 from app.modules.venue.router import router as venue_router
 
 API_PREFIX = "/api/v1"
@@ -60,6 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         participants_router,
         venue_router,
         allocation_router,
+        scheduling_router,
+        notifications_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     if not settings.is_production and TEST_CLIENT.is_dir():
