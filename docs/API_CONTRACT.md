@@ -387,3 +387,44 @@ Bay utilisation is occupied bay minutes over active-bay minutes from setup start
 - Invitations are available from ONBOARDING. The raw token is returned once; to share a link again, issue a new invitation.
 - No organiser contact details are exposed to vendors or volunteers.
 - Follow next_cursor on lists, and handle solver statuses FALLBACK, INFEASIBLE and UNKNOWN as well as OPTIMAL and FEASIBLE.
+
+## 14. Implemented additions and clarifications
+
+These were added while building the local backend. They extend, and do not change, the sections above.
+
+### Events, venue and participants
+- Saving a venue draft returns the saved layout with server-generated element ids. Publishing a venue needs no Idempotency-Key: `expected_draft_revision` and `expected_revision` already stop a double publish.
+- Publishing is refused with 409 `AUCTION_LOCKED` while bidding is open or a premium reservation is unanswered.
+- Vendor and volunteer records show `checked_in_at` and `ready_at`. Vendors and volunteers see only a zone's name and its helpers; a helper's phone number appears only if they agreed to share it.
+
+### Live operations (section 8)
+- `POST /vendors/{id}/eta` returns `{vendor, planning_revision, job_id}`. `job_id` is null when the change is not material (a slip of up to `REPLAN_SLIP_THRESHOLD_MIN` minutes is tolerated).
+- Schedule jobs include a `cause` (for example `BAY_CLOSED`, `BAY_REOPENED`, `VENDOR_ETA`, `VENDOR_CHECKED_IN`, `UNLOAD_OVERRUN`, `DEADLINE_CHANGED`, `VOLUNTEER_CHANGED`). Replans caused by several changes are coalesced into one queued job.
+- The operations snapshot shows `closed_until_at` for a bay under a temporary closure.
+- A vendor who never arrives does not stale their slot by themselves. The organiser marks no-show or records a delay.
+
+### Vendor assistance (section 9)
+- An assistance request shows `queue_reason` (while OPEN), `assignments` (`volunteer_id`, `name`, `state`), `resolution_note` and `cancel_reason`. `notes` are visible to the organiser and assigned helpers, never to the vendor.
+- A helper's task list contains tasks of type `ASSISTANCE` with `assistance_request_id`, alongside unloading tasks.
+- Vendor reports carry a `kind`: `SETUP_ISSUE` or `ASSISTANCE_FEEDBACK`. Feedback never closes the request.
+- Closing the event ends all participant sessions, so a later vendor call returns 401.
+
+### Analytics and benchmark (section 10)
+- `GET /analytics` also returns an `unresolved` block: `unscheduled_vendors`, `stale_assignments`, `disruption_count`, `planning_revision`, `open_assistance_requests`, `unfinished_unloading`. Every mean carries its `sample_size`, and every projected percentage carries its denominator.
+- `GET /benchmark/{run_id}/export.csv` exports a finished run as CSV with the columns `metric,fcfs,cp_sat,better`.
+- At most 5 benchmark runs may be queued or running per event; the next request returns 409 `TOO_MANY_RUNS`. Benchmarks on non-synthetic events return 403 `NOT_SYNTHETIC`.
+- `premium` is null when the event has no auction, otherwise `{status, bid_count, potential_paise, reserved_paise, confirmed_paise}` (simulated money).
+
+### Premium auction (section 6)
+- With no auction, `GET /auction` returns `{"status":"DISABLED"}` and `open`, `close` and `cancel` return 409 `NO_AUCTION`. The earlier `FEATURE_DISABLED` response is no longer used.
+- One round exists per event at a time. A cancelled round stays as history and a new round can then be saved. Rules cannot change once a round is OPEN or CLOSED (409 `AUCTION_LOCKED`); cancel first.
+- `PUT /auction` requires `open_at < close_at < confirmation_deadline` and `min_increment_paise > 0`.
+- `POST /auction/open` returns `{status, close_at, warnings}`. `warnings` may hold `STANDARD_CAPACITY_SHORT`. Needs the ONBOARDING stage, a published venue and at least one premium stall (409 `NO_PREMIUM_STALLS`).
+- `POST /auction/bids` returns `{bid_id, amount_paise, summary}`, where `summary` is the bid summary shape in section 6. The first bid must reach the stall's `min_bid_paise`; later bids must reach the leader plus the increment. A vendor who is leading may raise their own lead but not lead elsewhere (409 `ALREADY_LEADING`). Other errors: `AUCTION_CLOSED` (also before opening), `STALL_UNAVAILABLE`, `NOT_ELIGIBLE` (not confirmed or not premium-preferring), `INCOMPATIBLE_STALL`, `BID_TOO_LOW` (details: `minimum_next_bid_paise`).
+- `GET /auction` for vendors lists premium stalls with only their own `my_status` (`LEADING`, `OUTBID` or null) and `my_reservation`. For organisers it adds `bid_count` and `revenue` (`potential_paise`, `reserved_paise`, `confirmed_paise`). No leader identity is ever shown.
+- `POST /auction/close` returns `{status, closed_at, reservations}` and gives the same answer when repeated. 409 `AUCTION_STILL_OPEN` before the closing time. The worker closes due rounds on its own.
+- `POST /allocations/{id}/confirm` returns `{id, status, premium_paise}`. 409 `CONFIRMATION_EXPIRED` after the deadline (the reservation is released), 409 `ALREADY_CONFIRMED` when declining a confirmed stall, 409 `ALLOCATION_RELEASED` when it is already released.
+- Allocation preview returns 409 `AUCTION_OPEN` while bidding is open. Confirmed and reserved premium wins appear in the candidate with `source: "PREMIUM"`. Finalise returns 409 `UNRESOLVED_PREMIUM_RESERVATION` while any reservation is unanswered.
+- Changing a vendor's needs while they lead or hold a premium stall, if the stall would no longer fit, returns 409 `LEAD_INVALIDATED`.
+- Notification kinds `AUCTION_OUTBID` (payload: stall) and `AUCTION_RESULT` (payload: `outcome` of `WON`, `LOST`, `CANCELLED` or `EXPIRED`) never name another vendor.
+- Not built: per-vendor rate limiting of bids.
