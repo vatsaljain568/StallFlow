@@ -13,6 +13,7 @@ from app.core.db import make_engine, make_session_factory
 from app.core.errors import install_error_handling
 from app.core.ratelimit import RateLimiter
 from app.modules.allocation.router import router as allocation_router
+from app.modules.assistance.router import router as assistance_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import build_verifier
 from app.modules.events.router import router as events_router
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         scheduling_router,
         notifications_router,
         operations_router,
+        assistance_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     if not settings.is_production and TEST_CLIENT.is_dir():

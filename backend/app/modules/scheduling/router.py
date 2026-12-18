@@ -8,8 +8,10 @@ from app.core.errors import ApiError
 from app.core.idempotency import idempotency_key, once
 from app.core.orm import audit, now
 from app.modules.allocation.service import active_allocations
+from app.modules.assistance.models import AssistanceRequest
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import not_found, owned_event, require_revision, require_stage
+from app.modules.events.models import Event
 from app.modules.operations.models import ActiveHelperAssignment, UnloadingOperation
 from app.modules.participants.access import own_vendor, own_volunteer
 from app.modules.participants.models import Vendor
@@ -301,7 +303,7 @@ def volunteer_tasks(
             "stall_id": stall_id,
             "stall_code": stall.code if stall else None,
             "bay_id": bay_id,
-            "bay_code": session.get(LoadingBay, (layout_id, bay_id)).code,
+            "bay_code": session.get(LoadingBay, (layout_id, bay_id)).code if bay_id else None,
             "start_at": start,
             "end_at": end,
             "operation_id": operation,
@@ -338,8 +340,11 @@ def volunteer_tasks(
                 ),
             )
         )
+    event_row = session.get(Event, event_id)
     plan = published_plan(session, event_id)
-    for row, helpers in rows(session, plan.id) if plan else []:
+    for row, helpers in (
+        rows(session, plan.id) if plan and event_row.stage not in ("OPEN", "CLOSED") else []
+    ):
         if str(volunteer.id) not in helpers or row.vendor_id in worked:
             continue
         if row.vendor_id not in stalls or row.unload_start_at is None:
@@ -360,5 +365,35 @@ def volunteer_tasks(
                 ),
             )
         )
+    asked = session.execute(
+        select(ActiveHelperAssignment, AssistanceRequest)
+        .join(
+            AssistanceRequest, AssistanceRequest.id == ActiveHelperAssignment.assistance_request_id
+        )
+        .where(ActiveHelperAssignment.volunteer_id == volunteer.id)
+        .order_by(AssistanceRequest.created_at)
+    )
+    for helper, request in asked:
+        entry = task(
+            request.vendor_id,
+            None,
+            None,
+            request.started_at or helper.created_at,
+            request.resolved_at,
+            helper.id,
+            helper.state,
+            None,
+            "VALID",
+        )
+        entry.update(
+            {
+                "type": "ASSISTANCE",
+                "assistance_request_id": request.id,
+                "category": request.category,
+                "priority": request.priority,
+                "description": request.description,
+            }
+        )
+        items.append(("PAST" if helper.state == "RELEASED" else "CURRENT", entry))
     shown = [t for group, t in items if state in (None, "ALL") or state == group]
     return {"items": shown, "next_cursor": None}

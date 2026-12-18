@@ -114,12 +114,12 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ### Task 7 — In-event volunteer assistance (P0)
 
-- [ ] Opening transition records actual opening, preserves history and prevents new unloading schedules.
-- [ ] Zone contact and primary volunteer; only consented contact revealed, no automatic call.
-- [ ] Request category/description/priority and helper count; queue if capacity insufficient; assign eligible idle named volunteers or leave pending with reason.
-- [ ] Priority/helper-count changes, notes, eligible-volunteer list and volunteer task history.
-- [ ] Start, resolution, cancellation, safe requeue; release resources transactionally, notify participants and record vendor feedback separately.
-- [ ] Acceptance: vendor views own requests only, volunteers see assigned tasks only, no overlap with existing reservations, simultaneous requests cannot double-book helpers.
+- [x] Opening transition records actual opening, preserves history and prevents new unloading schedules.
+- [x] Zone contact and primary volunteer; only consented contact revealed, no automatic call.
+- [x] Request category/description/priority and helper count; queue if capacity insufficient; assign eligible idle named volunteers or leave pending with reason.
+- [x] Priority/helper-count changes, notes, eligible-volunteer list and volunteer task history.
+- [x] Start, resolution, cancellation, safe requeue; release resources transactionally, notify participants and record vendor feedback separately.
+- [x] Acceptance: vendor views own requests only, volunteers see assigned tasks only, no overlap with existing reservations, simultaneous requests cannot double-book helpers.
 - [ ] Stop for human review before Task 8.
 
 ### Task 8 — Analytics, benchmark and full local integration (P0)

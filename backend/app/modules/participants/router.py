@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.orm import audit, now
 from app.modules.allocation import service as allocation
+from app.modules.assistance.service import helper_changed
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import not_found, owned_event, require_revision, require_stage
 from app.modules.events.models import Event
@@ -362,5 +363,6 @@ def set_availability(
         )
     session.flush()
     changed(session, event, "VOLUNTEER_AVAILABILITY", capacity=True)
+    helper_changed(session, event, volunteer, body.available)
     audit(session, principal, event.id, "volunteer.availability", volunteer.id)
     return volunteer_view(session, volunteer)

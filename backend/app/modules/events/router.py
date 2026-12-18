@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.core.orm import audit, now
+from app.modules.assistance.service import close_out, in_progress_count
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import member_event, owned_event, require_revision
 from app.modules.events.models import Event
@@ -116,7 +117,8 @@ def blockers(session: Session, event: Event, target: str) -> list[str]:
         return ["A published schedule is required."]
     if target == "CLOSED" and (open_work := unfinished_unloading(session, event)):
         return [f"{open_work} unloading still called or in progress; finish or retract it."]
-    # Task 7 adds the assistance check for CLOSED.
+    if target == "CLOSED" and (working := in_progress_count(session, event)):
+        return [f"{working} assistance request(s) in progress; resolve or requeue them first."]
     return []
 
 
@@ -137,6 +139,8 @@ def transition(
     event.stage = body.target_stage
     if event.stage == "OPEN":
         event.actual_opened_at = now()
+    if event.stage == "CLOSED":
+        close_out(session, event, principal)
     session.flush()
     audit(
         session,
