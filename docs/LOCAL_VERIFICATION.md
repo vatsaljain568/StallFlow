@@ -35,7 +35,7 @@ token with `uv run python -m app.cli.dev_token --user alice`.
 | Restarts and migrations | `test_recovery.py` |
 | One whole event, setup to close | `test_end_to_end.py` |
 
-Result of `uv run pytest -q` on this branch: **196 passed**. `ruff check` and `ruff format --check`
+Result of `uv run pytest -q` on this branch: **233 passed**. `ruff check` and `ruff format --check`
 are clean, and `alembic check` reports no drift between the models and the migrations.
 
 ## 3. Restart recovery, migrations and production settings
@@ -102,7 +102,9 @@ a fixed random seed and a deterministic time budget of 5 seconds (OR-Tools 9.15.
 - Premium bidding is built (local only, simulated money). It has no per-vendor rate limit on bids
   yet, and the worker closes an auction within its poll interval, so the organiser may see
   OPEN for a few seconds after the closing time; bids are still refused by the server clock.
-- CSV vendor import and the other P1 items are not built.
+- CSV import, QR check-in, venue templates and any-angle rotation are built (local only).
+  The QR check-in has no rate limit on scans, and the QR image is made on the server; a real
+  scanner app is not part of this backend. Live updates and AI extraction are not built.
 - The final frontend has not started; a local test page exists only on the developer's machine.
 - No AWS resource has been created and no live Cognito sign-in has been tried. The deployment path
   (EC2, RDS, Cognito, CloudWatch, Caddy) is described in `ARCHITECTURE.md` but is untested.
