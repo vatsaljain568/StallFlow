@@ -23,7 +23,7 @@ from app.modules.scheduling.models import (
     ScheduleVersion,
     SchedulingJob,
 )
-from app.modules.venue.models import LoadingBay, Stall, VenueLayout, Zone
+from app.modules.venue.models import LoadingBay, Stall, VenueLayout, VenueTemplate, Zone
 
 __all__ = [
     "Auction",
@@ -56,6 +56,7 @@ __all__ = [
     "User",
     "Vendor",
     "VenueLayout",
+    "VenueTemplate",
     "Volunteer",
     "Zone",
 ]

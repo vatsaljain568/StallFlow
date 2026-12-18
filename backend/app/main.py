@@ -25,6 +25,7 @@ from app.modules.operations.router import router as operations_router
 from app.modules.participants.router import router as participants_router
 from app.modules.scheduling.router import router as scheduling_router
 from app.modules.venue.router import router as venue_router
+from app.modules.venue.templates import router as templates_router
 
 API_PREFIX = "/api/v1"
 TEST_CLIENT = Path(__file__).resolve().parents[2] / "test-client"
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         events_router,
         participants_router,
         venue_router,
+        templates_router,
         allocation_router,
         auction_router,
         scheduling_router,
