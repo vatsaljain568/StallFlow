@@ -15,6 +15,7 @@ from app.core.ratelimit import RateLimiter
 from app.modules.allocation.router import router as allocation_router
 from app.modules.analytics.router import router as analytics_router
 from app.modules.assistance.router import router as assistance_router
+from app.modules.auction.router import router as auction_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import build_verifier
 from app.modules.events.router import router as events_router
@@ -65,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         participants_router,
         venue_router,
         allocation_router,
+        auction_router,
         scheduling_router,
         notifications_router,
         operations_router,

@@ -87,12 +87,28 @@ def pinned(body: PreviewIn, vendors: dict, stalls: dict) -> dict:
     return taken
 
 
+def settle_auction(session: Session, event: Event) -> list:
+    """Allocation waits for any open bidding. Returns the premium stalls already won."""
+    from app.modules.auction import service as auction
+
+    auction.expire_due(session, event)
+    current = auction.latest(session, event.id)
+    if current is not None and current.status == "OPEN":
+        raise ApiError(409, "AUCTION_OPEN", "Close or cancel the auction before allocating.")
+    return auction.held(session, event.id)
+
+
 def preview(session: Session, event: Event, body: PreviewIn) -> dict:
     require_stage(event, "ONBOARDING")
     require_revision(event, body.expected_revision)
+    won = settle_auction(session, event)
     _, stalls = published(session, event.id)
-    vendors = confirmed_vendors(session, event.id)
-    chosen = pinned(body, vendors, stalls)
+    everyone = confirmed_vendors(session, event.id)
+    prize = {row.vendor_id: row.stall_id for row in won}
+    vendors = {ident: v for ident, v in everyone.items() if ident not in prize}
+    chosen = pinned(body, vendors, {i: s for i, s in stalls.items() if i not in prize.values()})
+    chosen |= {v: {"stall_id": s, "source": "PREMIUM"} for v, s in prize.items() if v in everyone}
+    vendors = everyone
     seed = body.seed if body.seed is not None else secrets.randbelow(2**31)
     used = {pin["stall_id"] for pin in chosen.values()}
     free = {
@@ -150,6 +166,12 @@ def preview(session: Session, event: Event, body: PreviewIn) -> dict:
 def finalize(session: Session, event: Event, body: FinalizeIn) -> dict:
     require_stage(event, "ONBOARDING")
     require_revision(event, body.expected_revision)
+    if any(row.status == "RESERVED" for row in settle_auction(session, event)):
+        raise ApiError(
+            409,
+            "UNRESOLVED_PREMIUM_RESERVATION",
+            "Confirm or release every premium reservation first.",
+        )
     candidate = session.get(AllocationCandidate, body.candidate_id)
     if candidate is None or candidate.event_id != event.id:
         raise ApiError(404, "NOT_FOUND", "Preview not found.")
@@ -178,19 +200,21 @@ def finalize(session: Session, event: Event, body: FinalizeIn) -> dict:
         if vendor.id in excluded:
             continue
         vendor.status, vendor.status_updated_at = "ALLOCATED", now()
-        session.add(
-            StallAllocation(
-                event_id=event.id,
-                vendor_id=vendor.id,
-                layout_version_id=layout.id,
-                stall_id=uuid.UUID(item["stall_id"]),
-                source=item["source"],
+        if item["source"] != "PREMIUM":  # a confirmed premium win already holds its stall
+            session.add(
+                StallAllocation(
+                    event_id=event.id,
+                    vendor_id=vendor.id,
+                    layout_version_id=layout.id,
+                    stall_id=uuid.UUID(item["stall_id"]),
+                    source=item["source"],
+                )
             )
-        )
         allocations.append(item)
     for vendor_id, reason in excluded.items():
         vendors[vendor_id].excluded_at = now()
         vendors[vendor_id].exclusion_reason = reason
+        release(session, vendors[vendor_id])
     event.stage = "ALLOCATION_FINALIZED"
     event.planning_revision += 1
     return {

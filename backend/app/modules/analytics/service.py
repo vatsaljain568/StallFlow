@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.orm import now
 from app.modules.allocation.service import active_allocations
 from app.modules.assistance.models import AssistanceRequest
+from app.modules.auction import service as auction
 from app.modules.events.models import Event
 from app.modules.operations.models import ActiveHelperAssignment, Disruption, UnloadingOperation
 from app.modules.participants.models import Vendor, Volunteer
@@ -222,5 +223,5 @@ def report(session: Session, event: Event) -> dict:
         "schedule": schedule(session, event),
         "assistance": assistance(session, event),
         "unresolved": unresolved(session, event, plan_view),
-        "premium": None,
+        "premium": auction.premium_report(session, event),
     }

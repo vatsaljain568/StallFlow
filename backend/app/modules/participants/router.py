@@ -107,6 +107,9 @@ def update_vendor(
         setattr(vendor, field, value)
     session.flush()
     if material:
+        from app.modules.auction import service as auction
+
+        auction.protect_premium(session, event, vendor)
         bump(event)
     if changes:
         audit(session, principal, event.id, "vendor.updated", vendor.id, fields=sorted(changes))

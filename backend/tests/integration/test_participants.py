@@ -75,8 +75,10 @@ def test_volunteer_details_and_availability(api):
     assert patched.json()["active"] is False
 
 
-def test_bidding_routes_say_they_are_switched_off(api):
+def test_bidding_routes_need_an_auction_first(api):
     event = api.event()
-    response = api.http.post(url(event, "/auction/open"), json={}, headers=bearer())
+    response = api.http.post(
+        url(event, "/auction/open"), json={"expected_revision": 0}, headers=bearer()
+    )
     assert response.status_code == 409
-    assert response.json()["error"]["code"] == "FEATURE_DISABLED"
+    assert response.json()["error"]["code"] == "NO_AUCTION"
