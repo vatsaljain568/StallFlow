@@ -289,7 +289,9 @@ def acknowledge(
     plan, row, _ = vendor_assignment(session, event_id, vendor)
     if not row or plan.id != body.schedule_id or row.validity != "VALID":
         raise ApiError(409, "STALE_ASSIGNMENT", "That slot is no longer current.")
-    row.acknowledged_at = row.acknowledged_at or now()
+    if row.acknowledged_at is None:
+        row.acknowledged_at = now()
+        audit(session, principal, event_id, "schedule.acknowledged", plan.id)
     return {"schedule_id": plan.id, "acknowledged_at": row.acknowledged_at}
 
 

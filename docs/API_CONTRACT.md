@@ -466,3 +466,10 @@ Fixed sentences chosen from the stored codes; no AI is involved and the codes ar
 | `PLAN_STALE` and `SCHEDULE_UPDATED` notifications | `payload.message` carries the same reason |
 
 Times in sentences are in the event's time zone. An unknown code reads "the event plan changed".
+
+### Live updates (polling)
+| Method & route | Role | Input / output |
+|---|---|---|
+| GET /events/{event_id}/updates?since={cursor} | O, V, H | `{cursor, changed, planning_revision, stage, published_schedule_id, unread_notifications, server_time, poll_after_seconds}` |
+
+The client keeps the last `cursor` and asks again every `poll_after_seconds` (5). When `changed` is true it reloads what is on screen; when false there is nothing to do. The cursor is opaque. Without `since`, `changed` is true. This is polling, not real-time push; it follows the same ownership rules as every other event route (another event returns 404).
