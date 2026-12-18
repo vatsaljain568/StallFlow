@@ -99,11 +99,21 @@ def solve(snapshot: dict, time_limit: float = 5.0) -> dict:
     return {"solver_status": status, "assignments": assignments}
 
 
+def merged(spans: list) -> list:
+    """Fixed blocks must not overlap each other or the model would be infeasible."""
+    result: list = []
+    for start, end in sorted(s for s in spans if s[1] > s[0]):
+        if result and start <= result[-1][1]:
+            result[-1][1] = max(result[-1][1], end)
+        else:
+            result.append([start, end])
+    return result
+
+
 def blocked(model, resource: dict) -> list:
     return [
         model.new_interval_var(start, end - start, end, f"block_{resource['id']}_{start}")
-        for start, end in resource["blocked"]
-        if end > start
+        for start, end in merged(resource["blocked"] + resource.get("busy", []))
     ]
 
 

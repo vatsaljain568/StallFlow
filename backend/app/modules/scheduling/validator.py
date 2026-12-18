@@ -7,13 +7,22 @@ def clashes(start, end, other_start, other_end) -> bool:
     return start < other_end and other_start < end
 
 
-def violations(snapshot: dict, assignments: list[dict]) -> list[tuple[str, str]]:
+def overlap(start, end, other_start, other_end) -> int:
+    return min(end, other_end) - max(start, other_start)
+
+
+def violations(snapshot: dict, assignments: list[dict], slip: int = 0) -> list[tuple[str, str]]:
+    """Problems with a plan. A small slip is tolerated only for facts that moved after planning:
+    a late arrival or a bay or helper still held by earlier work."""
     vendors = {v["id"]: v for v in snapshot["vendors"]}
     bays = {b["id"]: b for b in snapshot["bays"]}
     helpers = {h["id"]: h for h in snapshot["volunteers"]}
+    frozen = set(snapshot.get("frozen", []))
     found, placed, seen = [], [], set()
     for item in assignments:
         ident = item["vendor_id"]
+        if ident in frozen:
+            continue
         vendor = vendors.get(ident)
         if ident in seen:
             found.append((ident, "DUPLICATE_VENDOR"))
@@ -30,7 +39,8 @@ def violations(snapshot: dict, assignments: list[dict]) -> list[tuple[str, str]]
         bay = bays.get(item["bay_id"])
         if bay is None or vendor["vehicle"] not in bay["vehicles"]:
             found.append((ident, "INCOMPATIBLE_BAY"))
-        if start < vendor["earliest"] or (bay and (start < bay["start"] or end > bay["end"])):
+        late_by = vendor["earliest"] - start
+        if late_by > slip or (bay and (start < bay["start"] or end > bay["end"])):
             found.append((ident, "OUTSIDE_WINDOW"))
         chosen = item["volunteer_ids"]
         if len(set(chosen)) != vendor["helpers"] or len(chosen) != vendor["helpers"]:
@@ -43,6 +53,14 @@ def violations(snapshot: dict, assignments: list[dict]) -> list[tuple[str, str]]
                 found.append((ident, "HELPER_UNAVAILABLE"))
         if bay and any(clashes(start, end, *block) for block in bay["blocked"]):
             found.append((ident, "BAY_CLOSED"))
+        if bay and any(overlap(start, end, *b) > slip for b in bay.get("busy", [])):
+            found.append((ident, "BAY_OCCUPIED"))
+        for helper_id in chosen:
+            held = helpers.get(helper_id, {}).get("busy", [])
+            if any(overlap(start, end, *b) > slip for b in held):
+                found.append((ident, "HELPER_OCCUPIED"))
+        if item["classification"] == "ON_TIME" and end + vendor["setup"] > snapshot["opening"]:
+            found.append((ident, "BECAME_LATE"))
     for first, second in combinations(placed, 2):
         if not clashes(first["start"], first["end"], second["start"], second["end"]):
             continue

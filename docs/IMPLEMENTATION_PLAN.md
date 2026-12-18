@@ -104,12 +104,12 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ### Task 6 — Live operations and dynamic replan (P0)
 
-- [ ] Operations snapshot, recorded-time corrections and REQUIREMENT_CORRECTION. Vendor no-show and reinstatement. Vendor ETA, check-in, waiting, owner call, confirmed unloading start/end, setup, ready. Server time authority and audit trail.
-- [ ] Resource occupancy and named helper reservation at call/start; actual release at finish; transactions and partial unique indexes prevent double-booking.
-- [ ] Disruptions: ETA/absence, bay closure/reopening, volunteer unavailable/return, delay, duration correction, owner retraction. Preserve actual occupancy and frozen active/called assignments.
-- [ ] Per-assignment validity; revision increases and replan is queued only on material changes (ARCHITECTURE.md section 8); durable coalesced job, propose replan from actual state; diff and reasons/metrics. Owner explicitly approves publication.
-- [ ] Setup issue reports notify organiser without changing schedule directly.
-- [ ] Acceptance: completed work preserved; occupied bay and unavailable helper not assigned; stale publication rejected; duplicate mutations safe; on-plan check-in/start/finish queue no replan and leave other calls usable; last safe plan and call guards work.
+- [x] Operations snapshot, recorded-time corrections and REQUIREMENT_CORRECTION. Vendor no-show and reinstatement. Vendor ETA, check-in, waiting, owner call, confirmed unloading start/end, setup, ready. Server time authority and audit trail.
+- [x] Resource occupancy and named helper reservation at call/start; actual release at finish; transactions and partial unique indexes prevent double-booking.
+- [x] Disruptions: ETA/absence, bay closure/reopening, volunteer unavailable/return, delay, duration correction, owner retraction. Preserve actual occupancy and frozen active/called assignments.
+- [x] Per-assignment validity; revision increases and replan is queued only on material changes (ARCHITECTURE.md section 8); durable coalesced job, propose replan from actual state; diff and reasons/metrics. Owner explicitly approves publication.
+- [x] Setup issue reports notify organiser without changing schedule directly.
+- [x] Acceptance: completed work preserved; occupied bay and unavailable helper not assigned; stale publication rejected; duplicate mutations safe; on-plan check-in/start/finish queue no replan and leave other calls usable; last safe plan and call guards work.
 - [ ] Stop for human review before Task 7.
 
 ### Task 7 — In-event volunteer assistance (P0)

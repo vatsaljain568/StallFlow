@@ -10,6 +10,7 @@ from app.core.orm import audit, now
 from app.modules.allocation.service import active_allocations
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import not_found, owned_event, require_revision, require_stage
+from app.modules.operations.models import ActiveHelperAssignment, UnloadingOperation
 from app.modules.participants.access import own_vendor, own_volunteer
 from app.modules.participants.models import Vendor
 from app.modules.scheduling import service
@@ -85,6 +86,7 @@ def job_view(job: SchedulingJob) -> dict:
         "event_id": job.event_id,
         "status": job.status,
         "trigger": job.trigger,
+        "cause": job.cause,
         "target_revision": job.target_revision,
         "proposal_id": job.proposal_id,
         "error_code": job.error_code,
@@ -280,38 +282,83 @@ def volunteer_tasks(
     principal: Principal = Depends(current_principal),
     session: Session = DbSession,
 ):
+    """UPCOMING is planned work, CURRENT is reserved or active, PAST is released."""
     _, volunteer = own_volunteer(session, principal, event_id, volunteer_id)
-    plan = published_plan(session, event_id)
-    items = []
-    # Live operations (Task 6) add CURRENT and PAST tasks.
-    if plan and state in (None, "UPCOMING", "ALL"):
-        stalls = {
-            a.vendor_id: (a.stall_id, a.layout_version_id)
-            for a in active_allocations(session, event_id)
+    stalls = {
+        a.vendor_id: (a.stall_id, a.layout_version_id)
+        for a in active_allocations(session, event_id)
+    }
+
+    def task(vendor_id, bay_id, layout_id, start, end, task_id, task_state, operation, validity):
+        stall_id, stall_layout = stalls.get(vendor_id, (None, None))
+        stall = session.get(Stall, (stall_layout, stall_id)) if stall_id else None
+        return {
+            "task_id": task_id,
+            "type": "UNLOADING",
+            "state": task_state,
+            "vendor_id": vendor_id,
+            "vendor_name": session.get(Vendor, vendor_id).name,
+            "stall_id": stall_id,
+            "stall_code": stall.code if stall else None,
+            "bay_id": bay_id,
+            "bay_code": session.get(LoadingBay, (layout_id, bay_id)).code,
+            "start_at": start,
+            "end_at": end,
+            "operation_id": operation,
+            "assistance_request_id": None,
+            "category": None,
+            "priority": None,
+            "description": None,
+            "validity": validity,
         }
-        for row, helpers in rows(session, plan.id):
-            if str(volunteer.id) not in helpers or row.vendor_id not in stalls:
-                continue
-            stall_id, layout_id = stalls[row.vendor_id]
-            items.append(
-                {
-                    "task_id": row.id,
-                    "type": "UNLOADING",
-                    "state": "PLANNED",
-                    "vendor_id": row.vendor_id,
-                    "vendor_name": session.get(Vendor, row.vendor_id).name,
-                    "stall_id": stall_id,
-                    "stall_code": session.get(Stall, (layout_id, stall_id)).code,
-                    "bay_id": row.bay_id,
-                    "bay_code": session.get(LoadingBay, (row.layout_version_id, row.bay_id)).code,
-                    "start_at": row.unload_start_at,
-                    "end_at": row.unload_end_at,
-                    "operation_id": None,
-                    "assistance_request_id": None,
-                    "category": None,
-                    "priority": None,
-                    "description": None,
-                    "validity": row.validity,
-                }
+
+    items = []
+    held = session.execute(
+        select(ActiveHelperAssignment, UnloadingOperation)
+        .join(UnloadingOperation, UnloadingOperation.id == ActiveHelperAssignment.operation_id)
+        .where(ActiveHelperAssignment.volunteer_id == volunteer.id)
+        .order_by(UnloadingOperation.called_at)
+    )
+    worked = set()
+    for helper, op in held:
+        worked.add(op.vendor_id)
+        items.append(
+            (
+                "PAST" if helper.state == "RELEASED" else "CURRENT",
+                task(
+                    op.vendor_id,
+                    op.bay_id,
+                    op.layout_version_id,
+                    op.actual_start_at or op.called_at,
+                    op.actual_end_at or op.expected_end_at,
+                    helper.id,
+                    helper.state,
+                    op.id,
+                    "VALID",
+                ),
             )
-    return {"items": items, "next_cursor": None}
+        )
+    plan = published_plan(session, event_id)
+    for row, helpers in rows(session, plan.id) if plan else []:
+        if str(volunteer.id) not in helpers or row.vendor_id in worked:
+            continue
+        if row.vendor_id not in stalls or row.unload_start_at is None:
+            continue
+        items.append(
+            (
+                "UPCOMING",
+                task(
+                    row.vendor_id,
+                    row.bay_id,
+                    row.layout_version_id,
+                    row.unload_start_at,
+                    row.unload_end_at,
+                    row.id,
+                    "PLANNED",
+                    None,
+                    row.validity,
+                ),
+            )
+        )
+    shown = [t for group, t in items if state in (None, "ALL") or state == group]
+    return {"items": shown, "next_cursor": None}

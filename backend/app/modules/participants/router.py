@@ -25,7 +25,7 @@ from app.modules.participants.schemas import (
     VolunteerOut,
     VolunteerPatch,
 )
-from app.modules.scheduling.service import mark_stale
+from app.modules.scheduling.service import changed, retire_assignment
 from app.modules.venue.models import Zone
 
 router = APIRouter(prefix="/events/{event_id}", tags=["participants"])
@@ -112,11 +112,12 @@ def update_vendor(
     return vendor_view(vendor)
 
 
-def move(session, principal, event, vendor, status: str, action: str, **details) -> VendorOut:
+def move(
+    session, principal, event, vendor, status: str, action: str, capacity=False, **details
+) -> VendorOut:
     vendor.status, vendor.status_updated_at = status, now()
     session.flush()
-    bump(event)
-    mark_stale(session, event)
+    changed(session, event, action.upper().replace(".", "_"), capacity)
     audit(session, principal, event.id, action, vendor.id, **details)
     return vendor_view(vendor)
 
@@ -163,8 +164,16 @@ def cancel(
     ):
         raise refuse(vendor, "cancel")
     allocation.release(session, vendor)
+    retire_assignment(session, event, vendor.id, "VENDOR_CANCELLED")
     return move(
-        session, principal, event, vendor, "CANCELLED", "vendor.cancelled", reason=body.reason
+        session,
+        principal,
+        event,
+        vendor,
+        "CANCELLED",
+        "vendor.cancelled",
+        capacity=True,
+        reason=body.reason,
     )
 
 
@@ -180,7 +189,17 @@ def no_show(
     if event.stage == "CLOSED" or vendor.status not in ("ALLOCATED", "SCHEDULED"):
         raise refuse(vendor, "be marked as a no-show")
     allocation.release(session, vendor)
-    return move(session, principal, event, vendor, "NO_SHOW", "vendor.no_show", reason=body.reason)
+    retire_assignment(session, event, vendor.id, "NO_SHOW")
+    return move(
+        session,
+        principal,
+        event,
+        vendor,
+        "NO_SHOW",
+        "vendor.no_show",
+        capacity=True,
+        reason=body.reason,
+    )
 
 
 @router.post("/vendors/{vendor_id}/reinstate")
@@ -197,7 +216,14 @@ def reinstate(
         raise refuse(vendor, "be reinstated")
     allocation.reassign(session, vendor, body.stall_id)
     return move(
-        session, principal, event, vendor, "ALLOCATED", "vendor.reinstated", reason=body.reason
+        session,
+        principal,
+        event,
+        vendor,
+        "ALLOCATED",
+        "vendor.reinstated",
+        capacity=True,
+        reason=body.reason,
     )
 
 
@@ -247,7 +273,7 @@ def create_volunteer(
     volunteer = Volunteer(id=uuid.uuid4(), event_id=event.id, **body.model_dump())
     session.add(volunteer)
     session.flush()
-    bump(event)
+    changed(session, event, "VOLUNTEER_ADDED", capacity=True)
     audit(session, principal, event.id, "volunteer.created", volunteer.id)
     return volunteer_view(session, volunteer)
 
@@ -299,8 +325,7 @@ def update_volunteer(
     if start and end and start >= end:
         raise ApiError(422, "VALIDATION_ERROR", "The shift must start before it ends.")
     session.flush()
-    bump(event)
-    mark_stale(session, event)
+    changed(session, event, "VOLUNTEER_CHANGED", capacity=True)
     audit(session, principal, event.id, "volunteer.updated", volunteer.id, fields=sorted(changes))
     return volunteer_view(session, volunteer)
 
@@ -336,7 +361,6 @@ def set_availability(
             )
         )
     session.flush()
-    bump(event)
-    mark_stale(session, event)
+    changed(session, event, "VOLUNTEER_AVAILABILITY", capacity=True)
     audit(session, principal, event.id, "volunteer.availability", volunteer.id)
     return volunteer_view(session, volunteer)

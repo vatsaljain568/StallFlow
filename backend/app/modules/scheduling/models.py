@@ -90,6 +90,7 @@ class SchedulingJob(Base):
     event_id: Mapped[uuid.UUID] = event_key()
     target_revision: Mapped[int]
     trigger: Mapped[str]
+    cause: Mapped[str | None]
     status: Mapped[str] = mapped_column(default="QUEUED")
     attempts: Mapped[int] = mapped_column(default=0)
     lease_until: Mapped[datetime | None]

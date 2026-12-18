@@ -6,8 +6,10 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.orm import now
 from app.modules.allocation.service import active_allocations
 from app.modules.events.models import Event
+from app.modules.operations.models import ActiveHelperAssignment, UnloadingOperation
 from app.modules.participants.models import Unavailability, Vendor, Volunteer
 from app.modules.scheduling.models import ScheduleAssignment, ScheduleHelper, ScheduleVersion
 from app.modules.venue.models import LoadingBay
@@ -67,17 +69,53 @@ def as_minutes(clock: Clock, row: ScheduleAssignment, helpers: list[str]) -> dic
     }
 
 
+def arrival(clock: Clock, vendor: Vendor) -> int:
+    """A real check-in is a past fact, so it is not rounded up."""
+    if vendor.checked_in_at:
+        return clock.down(vendor.checked_in_at)
+    return clock.up(vendor.eta_at)
+
+
+def occupancy(session: Session, event: Event, clock: Clock) -> tuple[dict, dict, set]:
+    """Bays and helpers held by called or started work, and vendors whose work is locked."""
+    busy_bays: dict = {}
+    busy_helpers: dict = {}
+    frozen: set = set()
+    moment = now()
+    for op in session.scalars(
+        select(UnloadingOperation).where(UnloadingOperation.event_id == event.id)
+    ):
+        if op.state == "RETRACTED":
+            continue
+        frozen.add(str(op.vendor_id))
+        if op.state == "COMPLETED":
+            continue
+        start = clock.down(op.actual_start_at or op.called_at)
+        # An overdue unloading keeps its bay and helpers until it is really released.
+        end = max(clock.up(max(op.expected_end_at, moment + timedelta(minutes=1))), start + 1)
+        busy_bays.setdefault(op.bay_id, []).append([start, end])
+        for helper in session.scalars(
+            select(ActiveHelperAssignment).where(
+                ActiveHelperAssignment.operation_id == op.id,
+                ActiveHelperAssignment.state != "RELEASED",
+            )
+        ):
+            busy_helpers.setdefault(helper.volunteer_id, []).append([start, end])
+    return busy_bays, busy_helpers, frozen
+
+
 def build(session: Session, event: Event, moment: datetime | None = None) -> dict:
     """With a moment, nothing is planned before it (used when generating)."""
     clock = Clock(event.setup_start_at)
     floor = clock.up(moment) if moment else 0
     cutoff = clock.down(event.load_in_end_at)
     allocated = {a.vendor_id for a in active_allocations(session, event.id)}
+    busy_bays, busy_helpers, frozen = occupancy(session, event, clock)
     vendors = [
         {
             "id": str(v.id),
             "vehicle": v.vehicle_type,
-            "earliest": max(floor, clock.up(v.checked_in_at or v.eta_at)),
+            "earliest": max(floor, arrival(clock, v)),
             "unload": v.unload_min,
             "setup": v.setup_min,
             "helpers": v.helpers_required,
@@ -110,6 +148,7 @@ def build(session: Session, event: Event, moment: datetime | None = None) -> dic
             "start": clock.up(b.availability_start_at or event.setup_start_at),
             "end": min(cutoff, clock.down(b.availability_end_at or event.load_in_end_at)),
             "blocked": blocks.get(b.id, []),
+            "busy": busy_bays.get(b.id, []),
         }
         for b in session.scalars(
             select(LoadingBay)
@@ -123,6 +162,7 @@ def build(session: Session, event: Event, moment: datetime | None = None) -> dic
             "start": clock.up(v.shift_start_at),
             "end": min(cutoff, clock.down(v.shift_end_at)),
             "blocked": blocks.get(v.id, []),
+            "busy": busy_helpers.get(v.id, []),
         }
         for v in session.scalars(
             select(Volunteer)
@@ -135,7 +175,7 @@ def build(session: Session, event: Event, moment: datetime | None = None) -> dic
     previous = {}
     if plan:
         for row, helpers in rows(session, plan.id):
-            if row.unload_start_at is not None:
+            if row.unload_start_at is not None and str(row.vendor_id) not in frozen:
                 previous[str(row.vendor_id)] = as_minutes(clock, row, helpers)
     return {
         "revision": event.planning_revision,
@@ -147,4 +187,5 @@ def build(session: Session, event: Event, moment: datetime | None = None) -> dic
         "bays": bays,
         "volunteers": volunteers,
         "previous": previous,
+        "frozen": sorted(frozen),
     }
