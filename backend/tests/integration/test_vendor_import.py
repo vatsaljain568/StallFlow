@@ -188,3 +188,21 @@ def test_the_template_file_matches_what_the_import_accepts(api):
     )
     assert sample.status_code == 422  # a header with no rows is not a file to import
     assert "attachment" in reply.headers["content-disposition"]
+
+
+def test_a_reused_key_on_another_event_still_imports_there(api):
+    def commit(event):
+        return api.http.post(
+            url(event, "/vendors/import"),
+            files={"file": ("v.csv", b"name,category\nCandle Corner,CRAFT\n", "text/csv")},
+            data={"commit": "true"},
+            headers={**bearer(), "Idempotency-Key": "same-key"},
+        )
+
+    first, second = api.event(), api.event()
+    one, two = commit(first), commit(second)
+    assert one.status_code == two.status_code == 200, two.text
+    assert one.json()["created"] != two.json()["created"]
+    listed = api.http.get(url(second, "/vendors"), headers=bearer()).json()["items"]
+    assert [v["name"] for v in listed] == ["Candle Corner"]
+    assert commit(second).json() == two.json()  # still replays within one event

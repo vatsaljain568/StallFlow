@@ -76,6 +76,11 @@ def arrival(clock: Clock, vendor: Vendor) -> int:
     return clock.up(vendor.eta_at)
 
 
+def waited(clock: Clock, vendor: Vendor, floor: int) -> int:
+    """Minutes a checked-in vendor has already stood waiting at the planning moment."""
+    return max(0, floor - arrival(clock, vendor)) if vendor.checked_in_at else 0
+
+
 def occupancy(session: Session, event: Event, clock: Clock) -> tuple[dict, dict, set]:
     """Bays and helpers held by called or started work, and vendors whose work is locked."""
     busy_bays: dict = {}
@@ -116,6 +121,7 @@ def build(session: Session, event: Event, moment: datetime | None = None) -> dic
             "id": str(v.id),
             "vehicle": v.vehicle_type,
             "earliest": max(floor, arrival(clock, v)),
+            "waited": waited(clock, v, floor),
             "unload": v.unload_min,
             "setup": v.setup_min,
             "helpers": v.helpers_required,

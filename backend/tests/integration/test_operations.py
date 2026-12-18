@@ -295,8 +295,13 @@ def test_a_bay_closure_marks_slots_stale_and_queues_one_replan(api):
     assert slot(api, event, vendor)["stale_reason"] == "BAY_CLOSED"
     notes = participant(api, event, "VENDOR", vendor)[0].get(url(event, "/notifications"))
     assert "PLAN_STALE" in [n["kind"] for n in notes.json()["items"]]
+    assert "because the loading bay is closed" in notes.json()["items"][0]["payload"]["message"]
+    assert slot(api, event, vendor)["explanation"].endswith("the loading bay is closed.")
+    job = get(api, event, f"/schedule-jobs/{result['job_id']}").json()
+    assert job["cause_text"] == "A loading bay was closed."
     first = run_job(api, event, result["job_id"])
     assert first["assignments"][0]["classification"] == "UNSCHEDULED"
+    assert first["diff"][0]["explanation"] == first["assignments"][0]["explanation"]
 
     reopened = disrupt(api, event, "BAY_REOPENED", BAY)
     assert reopened.status_code == 200 and reopened.json()["job_id"]

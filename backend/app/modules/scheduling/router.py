@@ -15,7 +15,7 @@ from app.modules.events.models import Event
 from app.modules.operations.models import ActiveHelperAssignment, UnloadingOperation
 from app.modules.participants.access import own_vendor, own_volunteer
 from app.modules.participants.models import Vendor
-from app.modules.scheduling import service
+from app.modules.scheduling import explain, service
 from app.modules.scheduling.models import ScheduleVersion, SchedulingJob
 from app.modules.scheduling.schemas import Ack, GenerateIn, ManualIn, PublishPlan
 from app.modules.scheduling.snapshot import published_plan, rows
@@ -37,6 +37,7 @@ def assignment_view(row, helpers) -> dict:
         "reason_codes": row.reason_codes,
         "validity": row.validity,
         "stale_reason": row.stale_reason,
+        "explanation": explain.slot(row),
         "acknowledged_at": row.acknowledged_at,
     }
 
@@ -61,17 +62,32 @@ def diff(session: Session, event_id, version: ScheduleVersion) -> list[dict]:
     live = published_plan(session, event_id)
     if not live or live.id == version.id:
         return []
-    before = {row.vendor_id: assignment_view(row, h) for row, h in rows(session, live.id)}
+    before = {row.vendor_id: (row, h) for row, h in rows(session, live.id)}
+    event = session.get(Event, event_id)
+    bays = service.bay_codes(session, event_id)
     changes = []
     for row, helpers in rows(session, version.id):
-        new, old = assignment_view(row, helpers), before.get(row.vendor_id, {})
+        old, old_helpers = before.get(row.vendor_id, (None, []))
         fields = [
             name
-            for name in ("bay_id", "unload_start_at", "unload_end_at", "volunteer_ids")
-            if new[name] != old.get(name)
+            for name, new_value, old_value in (
+                ("bay_id", row.bay_id, old and old.bay_id),
+                ("unload_start_at", row.unload_start_at, old and old.unload_start_at),
+                ("unload_end_at", row.unload_end_at, old and old.unload_end_at),
+                ("volunteer_ids", helpers, old_helpers if old else None),
+            )
+            if new_value != old_value
         ]
         if fields:
-            changes.append({"vendor_id": row.vendor_id, "changed_fields": fields})
+            changes.append(
+                {
+                    "vendor_id": row.vendor_id,
+                    "changed_fields": fields,
+                    "explanation": explain.change(
+                        old, old_helpers, row, helpers, bays, event.timezone
+                    ),
+                }
+            )
     return changes
 
 
@@ -89,6 +105,7 @@ def job_view(job: SchedulingJob) -> dict:
         "status": job.status,
         "trigger": job.trigger,
         "cause": job.cause,
+        "cause_text": explain.cause(job.cause),
         "target_revision": job.target_revision,
         "proposal_id": job.proposal_id,
         "error_code": job.error_code,
@@ -272,7 +289,9 @@ def acknowledge(
     plan, row, _ = vendor_assignment(session, event_id, vendor)
     if not row or plan.id != body.schedule_id or row.validity != "VALID":
         raise ApiError(409, "STALE_ASSIGNMENT", "That slot is no longer current.")
-    row.acknowledged_at = row.acknowledged_at or now()
+    if row.acknowledged_at is None:
+        row.acknowledged_at = now()
+        audit(session, principal, event_id, "schedule.acknowledged", plan.id)
     return {"schedule_id": plan.id, "acknowledged_at": row.acknowledged_at}
 
 

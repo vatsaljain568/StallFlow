@@ -16,7 +16,7 @@ from app.core.orm import Base, created, event_key, primary_key
 
 class IdempotencyRecord(Base):
     __tablename__ = "idempotency_records"
-    __table_args__ = (UniqueConstraint("actor_id", "route", "key"),)
+    __table_args__ = (UniqueConstraint("actor_id", "event_id", "route", "key"),)
 
     id: Mapped[uuid.UUID] = primary_key()
     actor_id: Mapped[uuid.UUID]
@@ -35,13 +35,14 @@ def idempotency_key(
 
 
 def once(session: Session, principal, event_id, route: str, key: str, payload, action) -> dict:
-    """Run action once per key. The same key with the same payload returns the first result."""
+    """Run action once per key within an event. Same key and payload returns the first result."""
     request_hash = hashlib.sha256(
         json.dumps(jsonable_encoder(payload), sort_keys=True).encode()
     ).hexdigest()
     record = session.scalar(
         select(IdempotencyRecord).where(
             IdempotencyRecord.actor_id == principal.actor_id,
+            IdempotencyRecord.event_id == event_id,
             IdempotencyRecord.route == route,
             IdempotencyRecord.key == key,
         )

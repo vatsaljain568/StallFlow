@@ -35,7 +35,7 @@ token with `uv run python -m app.cli.dev_token --user alice`.
 | Restarts and migrations | `test_recovery.py` |
 | One whole event, setup to close | `test_end_to_end.py` |
 
-Result of `uv run pytest -q` on this branch: **233 passed**. `ruff check` and `ruff format --check`
+Result of `uv run pytest -q` on this branch: **245 passed**. `ruff check` and `ruff format --check`
 are clean, and `alembic check` reports no drift between the models and the migrations.
 
 ## 3. Restart recovery, migrations and production settings
@@ -71,26 +71,28 @@ a fixed random seed and a deterministic time budget of 5 seconds (OR-Tools 9.15.
 
 | Metric (mean of 5 seeds, after the replan) | FCFS | Solver (CP-SAT) | Seeds the solver was better / FCFS better / tied |
 |---|---|---|---|
-| Vendors scheduled (of 60) | 54.4 | 55.8 | 3 / 0 / 2 |
-| Ready before opening | 54.4 | 55.8 | 3 / 0 / 2 |
+| Vendors scheduled (of 60) | 54.6 | 56.0 | 4 / 0 / 1 |
+| Ready before opening | 54.6 | 56.0 | 4 / 0 / 1 |
 | Late among scheduled | 0 | 0 | 0 / 0 / 5 |
-| Average wait (minutes after arrival) | 77.84 | 60.67 | 5 / 0 / 0 |
-| **Longest wait (minutes)** | **180.4** | **316.6** | **0 / 5 / 0** |
-| Makespan (minute the last vendor is ready) | 518.6 | 507.6 | 4 / 1 / 0 |
-| Bay utilisation (%) | 90.37 | 89.97 | 1 / 3 / 1 |
-| Vendors whose slot changed on replan | 32.8 | 23.4 | 3 / 1 / 1 |
+| Average wait (minutes after arrival) | 77.94 | 59.28 | 5 / 0 / 0 |
+| Longest wait (minutes) | 183.8 | 146.6 | 5 / 0 / 0 |
+| Makespan (minute the last vendor is ready) | 523.6 | 518.0 | 3 / 2 / 0 |
+| Bay utilisation (%) | 90.26 | 90.25 | 1 / 3 / 1 |
+| Vendors whose slot changed on replan | 31.0 | 30.6 | 3 / 2 / 0 |
 
 **What this does and does not show**
 
-- The solver places about 1.4 more vendors, cuts the average wait by about 22% and the makespan by
-  about 11 minutes, and moves fewer vendors when a bay closes.
-- It is **worse on the longest wait**, in every seed. It minimises total waiting, so it lets a few
-  vendors wait much longer to help the rest. If a fairness cap on the longest wait matters, the
-  objective needs a new stage; that is not built.
+- The solver places about 1.4 more vendors, cuts the average wait by about 24% and the longest
+  wait by about 20%.
+- The longest wait used to be much worse than FCFS (317 minutes against 180). The solver now
+  minimises the longest wait before total waiting and starts its search from a first come, first
+  served plan.
+- The price of that fairness: on a replan the solver now moves about as many vendors as FCFS
+  (30.6 against 31.0). The earlier objective moved fewer (23.4).
 - The solver finished with status `FEASIBLE`, not `OPTIMAL`, so its numbers are what it found in
   5 seconds, not a proven best.
-- Differences are small in places, five seeds is a small sample, and the replan-change count is
-  mixed (one seed favours FCFS). Do not read these as a promised production improvement.
+- Makespan and bay use are about even. Five seeds of synthetic data is a small sample; do not read
+  these as a promised production improvement.
 - A lighter first draft of the scenario (unloads of 8 to 32 minutes) let both policies schedule all
   60 vendors on time, so it did not separate them. The scenario was made heavier before the final
   runs above; the earlier draft is not part of the evidence.
@@ -104,7 +106,7 @@ a fixed random seed and a deterministic time budget of 5 seconds (OR-Tools 9.15.
   OPEN for a few seconds after the closing time; bids are still refused by the server clock.
 - CSV import, QR check-in, venue templates and any-angle rotation are built (local only).
   The QR check-in has no rate limit on scans, and the QR image is made on the server; a real
-  scanner app is not part of this backend. Live updates and AI extraction are not built.
+  scanner app is not part of this backend. Live updates are by polling `/updates` every 5 seconds, not server push. AI extraction is not built.
 - The final frontend has not started; a local test page exists only on the developer's machine.
 - No AWS resource has been created and no live Cognito sign-in has been tried. The deployment path
   (EC2, RDS, Cognito, CloudWatch, Caddy) is described in `ARCHITECTURE.md` but is untested.

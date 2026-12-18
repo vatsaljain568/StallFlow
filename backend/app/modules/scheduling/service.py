@@ -13,6 +13,7 @@ from app.modules.events.access import require_revision, require_stage
 from app.modules.events.models import Event
 from app.modules.notifications.models import Notification
 from app.modules.participants.models import Vendor
+from app.modules.scheduling import explain
 from app.modules.scheduling.models import (
     ScheduleAssignment,
     ScheduleHelper,
@@ -21,6 +22,8 @@ from app.modules.scheduling.models import (
 )
 from app.modules.scheduling.snapshot import Clock, as_minutes, build, published_plan, rows
 from app.modules.scheduling.validator import violations
+from app.modules.venue.models import LoadingBay
+from app.modules.venue.service import layout_row
 
 PLANNING_STAGES = ("ALLOCATION_FINALIZED", "SETUP_ACTIVE")
 # A change moves a plan only if a slot slips by more than this many minutes.
@@ -122,6 +125,13 @@ def carry_locked_work(session: Session, event: Event, version, snapshot: dict) -
             )
 
 
+def bay_codes(session: Session, event_id) -> dict:
+    """Bay id to printed code for the published venue."""
+    layout = layout_row(session, event_id, "PUBLISHED")
+    bays = select(LoadingBay).where(LoadingBay.layout_version_id == layout.id)
+    return {bay.id: bay.code for bay in session.scalars(bays)}
+
+
 def find(session: Session, event_id, schedule_id) -> ScheduleVersion:
     version = session.get(ScheduleVersion, schedule_id)
     if version is None or version.event_id != event_id:
@@ -165,6 +175,7 @@ def publish(session: Session, event: Event, schedule_id, expected_revision: int)
         old.status = "SUPERSEDED"
         session.flush()  # free the one-published-plan slot first
     version.status, version.published_at = "PUBLISHED", now()
+    bays = bay_codes(session, event.id)
     for row, helpers in new_rows:
         if str(row.vendor_id) in locked_vendors:
             continue
@@ -175,7 +186,8 @@ def publish(session: Session, event: Event, schedule_id, expected_revision: int)
         if row.unload_start_at is not None:
             if vendor.status == "ALLOCATED":
                 vendor.status, vendor.status_updated_at = "SCHEDULED", now()
-            message = "Your unloading slot is published."
+            moved = before and explain.change(*before, row, helpers, bays, event.timezone)
+            message = moved or "Your unloading slot is published."
             for helper in helpers:
                 notify(
                     session,
@@ -189,7 +201,7 @@ def publish(session: Session, event: Event, schedule_id, expected_revision: int)
         else:
             if vendor.status == "SCHEDULED":
                 vendor.status, vendor.status_updated_at = "ALLOCATED", now()
-            message = "You do not have an unloading slot yet."
+            message = f"You do not have an unloading slot yet. {explain.slot(row)}"
         notify(session, event.id, "VENDOR", vendor.id, "SCHEDULE_UPDATED", version.id, message)
     event.planning_revision += 1
     return {
@@ -269,7 +281,8 @@ def changed(session: Session, event: Event, cause: str, capacity: bool = False) 
                 row.vendor_id,
                 "PLAN_STALE",
                 plan.id,
-                "Your unloading slot is no longer valid. Wait for a new plan.",
+                f"Your unloading slot no longer works because {explain.because(code)}. "
+                "Wait for a new plan.",
             )
     material = bool(affected) or (capacity and bool(unscheduled_vendors(snapshot, current)))
     if not material:

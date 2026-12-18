@@ -20,6 +20,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import build_verifier
 from app.modules.checkin.router import router as checkin_router
 from app.modules.events.router import router as events_router
+from app.modules.events.updates import router as updates_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.operations.router import router as operations_router
 from app.modules.participants.router import router as participants_router
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allocation_router,
         auction_router,
         scheduling_router,
+        updates_router,
         notifications_router,
         operations_router,
         checkin_router,

@@ -454,3 +454,24 @@ Errors: 404 `INVALID_CODE` (unknown, malformed or another event's code), 409 `CO
 
 Template names are unique per organiser, ignoring case (409 `DUPLICATE_NAME`); at most 50 per organiser (409 `TEMPLATE_LIMIT`); a source event without a layout returns 409 `NO_LAYOUT`. Templates are private: another organiser's template or event returns 404.
 `rotation_deg` is now any number from 0 up to 360 with at most 2 decimals; 360 or more, negative or finer values return 422. Existing 0 and 90 layouts behave exactly as before.
+
+### Plain reasons for schedule changes
+Fixed sentences chosen from the stored codes; no AI is involved and the codes are still returned.
+
+| Where | Field |
+|---|---|
+| Every schedule assignment (proposal, published, vendor view) | `explanation`: why the slot is empty or stale, otherwise null |
+| Every entry of a proposal's `diff` | `explanation`: for example "Moved from Bay B1 at 10:00 to Bay B2 at 10:40 because the loading bay is closed." |
+| Schedule jobs | `cause_text`: what triggered the replan, null for a first plan |
+| `PLAN_STALE` and `SCHEDULE_UPDATED` notifications | `payload.message` carries the same reason |
+
+Times in sentences are in the event's time zone. An unknown code reads "the event plan changed".
+
+### Live updates (polling)
+| Method & route | Role | Input / output |
+|---|---|---|
+| GET /events/{event_id}/updates?since={cursor} | O, V, H | `{cursor, changed, planning_revision, stage, published_schedule_id, unread_notifications, server_time, poll_after_seconds}` |
+
+The client keeps the last `cursor` and asks again every `poll_after_seconds` (5). When `changed` is true it reloads what is on screen; when false there is nothing to do. The cursor is opaque. Without `since`, `changed` is true. This is polling, not real-time push; it follows the same ownership rules as every other event route (another event returns 404).
+
+An `Idempotency-Key` is scoped to one caller, one event and one route: the same key used on another event is a new request.
