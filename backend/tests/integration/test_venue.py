@@ -105,7 +105,9 @@ def test_publishing_needs_a_stall_and_an_active_bay(api):
     "bad",
     [
         element(x=1.234),
-        element(rotation_deg=45),
+        element(rotation_deg=360),
+        element(rotation_deg=-1),
+        element(rotation_deg=12.345),
         element(kind="TENT"),
         element(code=None),
         element(id=STALL, zone_id=str(uuid.uuid4())),

@@ -70,11 +70,11 @@ class Element(schemas.Request):
     y_m: float = Field(ge=-10000, le=10000)
     width_m: float = Field(ge=-10000, le=10000)
     height_m: float = Field(ge=-10000, le=10000)
-    rotation_deg: Literal[0, 90] = 0
+    rotation_deg: float = Field(default=0, ge=0, lt=360)  # turns clockwise about the centre
     zone_id: uuid.UUID | None = None
     properties: dict = Field(default_factory=dict)
 
-    _precision = field_validator("x_m", "y_m", "width_m", "height_m")(two_decimals)
+    _precision = field_validator("x_m", "y_m", "width_m", "height_m", "rotation_deg")(two_decimals)
 
     @model_validator(mode="after")
     def typed_properties(self):

@@ -1,16 +1,20 @@
+import hashlib
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Form, Header, Response, UploadFile
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.core.idempotency import once
 from app.core.orm import audit, now
 from app.modules.allocation import service as allocation
 from app.modules.assistance.service import helper_changed
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import not_found, owned_event, require_revision, require_stage
 from app.modules.events.models import Event
+from app.modules.participants import importer
 from app.modules.participants.access import own_vendor, own_volunteer
 from app.modules.participants.models import Unavailability, Vendor, Volunteer
 from app.modules.participants.schemas import (
@@ -56,6 +60,64 @@ def create_vendor(
     bump(event)
     audit(session, principal, event.id, "vendor.created", vendor.id)
     return vendor_view(vendor)
+
+
+@router.get("/vendors/import/template")
+def import_template(
+    event_id: uuid.UUID,
+    principal: Principal = Depends(require_organiser),
+    session: Session = DbSession,
+):
+    owned_event(session, principal, event_id)
+    return Response(
+        importer.template(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="vendors-template.csv"'},
+    )
+
+
+@router.post("/vendors/import")
+def import_vendors(
+    event_id: uuid.UUID,
+    file: Annotated[UploadFile, File()],
+    commit: Annotated[bool, Form()] = False,
+    key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=200)] = None,
+    principal: Principal = Depends(require_organiser),
+    session: Session = DbSession,
+):
+    """Preview a vendor CSV, or create every vendor in it. One bad row blocks the commit."""
+    if commit and not key:
+        raise ApiError(422, "VALIDATION_ERROR", "A commit needs an Idempotency-Key header.")
+    event = owned_event(session, principal, event_id, lock=commit)
+    require_stage(event, "DRAFT", "ONBOARDING")
+    raw = file.file.read(importer.MAX_BYTES + 1)
+    existing = set(session.scalars(select(Vendor.name).where(Vendor.event_id == event.id)))
+    report = importer.check_file(raw, existing)
+    vendors = report.pop("vendors")
+    shown = {**report, "committed": False}
+    if not commit:
+        return shown
+
+    def action():
+        if report["errors"]:
+            raise ApiError(
+                422,
+                "IMPORT_HAS_ERRORS",
+                "Nothing was imported. Fix the rows listed and try again.",
+                report,
+            )
+        created = []
+        for body in vendors:
+            vendor = Vendor(id=uuid.uuid4(), event_id=event.id, **body.model_dump())
+            session.add(vendor)
+            created.append(vendor.id)
+            audit(session, principal, event.id, "vendor.created", vendor.id, source="csv")
+        session.flush()
+        bump(event)
+        return {**shown, "committed": True, "created": created}
+
+    payload = {"sha256": hashlib.sha256(raw).hexdigest(), "commit": True}
+    return once(session, principal, event.id, "vendors.import", key, payload, action)
 
 
 @router.get("/vendors")

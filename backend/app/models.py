@@ -7,6 +7,7 @@ from app.modules.analytics.models import BenchmarkRun
 from app.modules.assistance.models import AssistanceNote, AssistanceRequest
 from app.modules.auction.models import Auction, Bid, BidLeader
 from app.modules.auth.models import Invitation, ParticipantSession, User
+from app.modules.checkin.models import CheckInCode
 from app.modules.events.models import Event
 from app.modules.notifications.models import Notification
 from app.modules.operations.models import (
@@ -22,10 +23,11 @@ from app.modules.scheduling.models import (
     ScheduleVersion,
     SchedulingJob,
 )
-from app.modules.venue.models import LoadingBay, Stall, VenueLayout, Zone
+from app.modules.venue.models import LoadingBay, Stall, VenueLayout, VenueTemplate, Zone
 
 __all__ = [
     "Auction",
+    "CheckInCode",
     "Bid",
     "BidLeader",
     "BenchmarkRun",
@@ -54,6 +56,7 @@ __all__ = [
     "User",
     "Vendor",
     "VenueLayout",
+    "VenueTemplate",
     "Volunteer",
     "Zone",
 ]

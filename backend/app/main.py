@@ -18,12 +18,14 @@ from app.modules.assistance.router import router as assistance_router
 from app.modules.auction.router import router as auction_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import build_verifier
+from app.modules.checkin.router import router as checkin_router
 from app.modules.events.router import router as events_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.operations.router import router as operations_router
 from app.modules.participants.router import router as participants_router
 from app.modules.scheduling.router import router as scheduling_router
 from app.modules.venue.router import router as venue_router
+from app.modules.venue.templates import router as templates_router
 
 API_PREFIX = "/api/v1"
 TEST_CLIENT = Path(__file__).resolve().parents[2] / "test-client"
@@ -65,11 +67,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         events_router,
         participants_router,
         venue_router,
+        templates_router,
         allocation_router,
         auction_router,
         scheduling_router,
         notifications_router,
         operations_router,
+        checkin_router,
         assistance_router,
         analytics_router,
     ):

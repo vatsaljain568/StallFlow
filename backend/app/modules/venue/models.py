@@ -100,3 +100,21 @@ class LoadingBay(Base):
     availability_end_at: Mapped[datetime | None]
     active: Mapped[bool]
     zone_id: Mapped[uuid.UUID | None]
+
+
+class VenueTemplate(Base):
+    """A saved layout an organiser can reuse. It holds no zone or event references."""
+
+    __tablename__ = "venue_templates"
+    __table_args__ = (
+        Index("uq_venue_templates_owner_name", "owner_id", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = primary_key()
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str]
+    width_m: Mapped[float] = mapped_column(Numeric(8, 2, asdecimal=False))
+    height_m: Mapped[float] = mapped_column(Numeric(8, 2, asdecimal=False))
+    grid_increment_m: Mapped[float | None] = mapped_column(Numeric(8, 2, asdecimal=False))
+    geometry: Mapped[list] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = created()
