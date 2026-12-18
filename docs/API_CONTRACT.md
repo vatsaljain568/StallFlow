@@ -434,3 +434,11 @@ These were added while building the local backend. They extend, and do not chang
 - Columns: `name`, `category` (required), `contact_name`, `contact_phone`, `required_width_m`, `required_length_m`, `requires_electricity`, `requires_water`, `vehicle_type`, `eta_at` (ISO 8601 with timezone), `unload_min`, `setup_min`, `helpers_required`, `notes`. Other columns are refused. Empty cells are left unset. Booleans accept yes/no, true/false, 1/0. Row 1 is the header; data rows are numbered from 2.
 - Both modes return `{committed, row_count, valid_count, rows:[{row,name,category,status}], errors:[{row,field,code,message}]}`; a commit also returns `created` (vendor ids). Error codes per row: `REQUIRED`, `INVALID_VALUE`, `DUPLICATE_NAME` (against the file and existing vendors, ignoring case), `FORMULA_NOT_ALLOWED` (name, category, contact name or notes starting with `=`, `+`, `@` or a tab), `TOO_MANY_VALUES`.
 - File problems return 422 `INVALID_FILE` (empty, not UTF-8, unknown or missing columns, no rows, more than 500 rows) or 413 `FILE_TOO_LARGE`. A commit with any bad row returns 422 `IMPORT_HAS_ERRORS` with the same report in `details` and creates nothing. Imported vendors start as INVITED. Allowed in DRAFT and ONBOARDING only.
+
+### QR check-in (section 8)
+| Method & route | Role | Input / output |
+|---|---|---|
+| POST /events/{event_id}/vendors/{vendor_id}/check-in-code | O, V own, P1 | {}; returns `{vendor_id, code, expires_at, qr_svg}`. The code is `SFCI.` plus a random secret, valid 12 hours, shown once; asking again replaces the previous unused code. Only in ALLOCATION_FINALIZED or SETUP_ACTIVE, for a vendor who has not checked in |
+| POST /events/{event_id}/check-in/scan | O, P1 | {code}; records the arrival exactly like the manual check-in and returns `{vendor, checked_in_at}`. Each code works once |
+
+Errors: 404 `INVALID_CODE` (unknown, malformed or another event's code), 409 `CODE_USED`, `CODE_REPLACED`, `CODE_EXPIRED`, `ALREADY_CHECKED_IN`, and the usual 409 `INVALID_TRANSITION` for the wrong stage or vendor state. Only the code's hash is stored, and it is never written to the audit log. Scanning is organiser-only. Manual check-in still works.
