@@ -86,20 +86,20 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ### Task 4 — Participant management and standard allocation (P0)
 
-- [ ] Complete vendor/volunteer onboarding, availability, ETA, required space, utilities, vehicle type and unload/setup duration; enforce state and role rules.
-- [ ] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview with manual pins (including reserved stalls), finalise with active unique assignments and explicit acknowledged exclusions. Cancel releases the stall. Editing and acceptance rules for vendor and volunteer details; vendor stall availability in the venue response.
-- [ ] Leave premium auction implementation for the separately approved P1 task. Standard allocation must function without it.
-- [ ] Acceptance: unequal sizes and utility requirements work; no two vendors share a stall; no-feasible-stall never assigned silently; stale preview and concurrent finalisation rejected.
+- [x] Complete vendor/volunteer onboarding, availability, ETA, required space, utilities, vehicle type and unload/setup duration; enforce state and role rules.
+- [x] Deterministic seeded maximum-cardinality matching with compatible/unmatched reasons. Preview with manual pins (including reserved stalls), finalise with active unique assignments and explicit acknowledged exclusions. Cancel releases the stall. Editing and acceptance rules for vendor and volunteer details; vendor stall availability in the venue response.
+- [x] Leave premium auction implementation for the separately approved P1 task. Standard allocation must function without it.
+- [x] Acceptance: unequal sizes and utility requirements work; no two vendors share a stall; no-feasible-stall never assigned silently; stale preview and concurrent finalisation rejected.
 - [ ] Stop for human review before Task 5.
 
 ### Task 5 — Scheduling and initial publication (P0)
 
-- [ ] Build immutable scheduling snapshot from current event revision and published resources.
-- [ ] Model integer minute intervals, vehicle/bay compatibility, bay availability, vendor duration, setup time, actual ETA/arrival, volunteer shift/availability, named simultaneous helper count and opening deadline.
-- [ ] Implement bounded CP-SAT using prioritised objective as specified in ARCHITECTURE.md. Return solver status and unresolved vendors; no invented solutions.
-- [ ] Implement independent validator, metrics calculation, proposed version and base revision. Persist job status, leases, retry/recovery and stale candidate handling in PostgreSQL. Use deterministic solver settings in tests. Job list and published-schedule responses as in API_CONTRACT.md section 12.
-- [ ] Organiser preview and publish; revision-safe transaction, notifications and vendor acknowledgement of exact plan version.
-- [ ] Acceptance: repeatable synthetic scenario, no bay/helper overlap or incompatible assignments, arrival guard, infeasibility labelled, atomic publication and stale proposal invalidation.
+- [x] Build immutable scheduling snapshot from current event revision and published resources.
+- [x] Model integer minute intervals, vehicle/bay compatibility, bay availability, vendor duration, setup time, actual ETA/arrival, volunteer shift/availability, named simultaneous helper count and opening deadline.
+- [x] Implement bounded CP-SAT using prioritised objective as specified in ARCHITECTURE.md. Return solver status and unresolved vendors; no invented solutions.
+- [x] Implement independent validator, metrics calculation, proposed version and base revision. Persist job status, leases, retry/recovery and stale candidate handling in PostgreSQL. Use deterministic solver settings in tests. Job list and published-schedule responses as in API_CONTRACT.md section 12.
+- [x] Organiser preview and publish; revision-safe transaction, notifications and vendor acknowledgement of exact plan version.
+- [x] Acceptance: repeatable synthetic scenario, no bay/helper overlap or incompatible assignments, arrival guard, infeasibility labelled, atomic publication and stale proposal invalidation.
 - [ ] Stop for human review before Task 6.
 
 ### Task 6 — Live operations and dynamic replan (P0)

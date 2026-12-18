@@ -36,35 +36,39 @@ Python 3.12 • FastAPI • Uvicorn • Pydantic v2 • SQLAlchemy 2 • psycopg
 
 Optional only if a later approved requirement needs them: S3 for uploaded files, Bedrock for structured input extraction. Lambda, API Gateway, ECS, SQS, SNS and Kubernetes are not part of the initial architecture.
 
-## Intended repository structure
+## Repository structure
 
 ```text
 stallflow/
-├── AGENTS.md
-├── CLAUDE.md
-├── README.md
-├── docs/
-│   ├── PRD.md
-│   ├── ARCHITECTURE.md
-│   ├── API_CONTRACT.md
-│   └── IMPLEMENTATION_PLAN.md
-├── backend/                 # to be implemented
+├── docs/                    # requirements, architecture, API contract, plan
+├── backend/
 │   ├── app/
+│   │   ├── main.py          # builds the FastAPI application
+│   │   ├── models.py        # registry of every table, for migrations
+│   │   ├── core/            # settings, database, errors, shared helpers
+│   │   ├── api/             # health checks and other app-wide routes
+│   │   ├── modules/         # one folder per domain: models, schemas, rules, routes
+│   │   ├── worker/          # background process (python -m app.worker)
+│   │   └── cli/             # local commands: dev token, seed, test reset
 │   ├── migrations/
 │   ├── tests/
+│   │   ├── unit/            # no database needed
+│   │   └── integration/     # real PostgreSQL
 │   ├── pyproject.toml
 │   └── Dockerfile
-├── docker-compose.yml      # to be implemented
-├── .env.example            # placeholders only
-├── .gitignore
-└── .github/workflows/
+├── infra/                   # local database initialisation
+├── test-client/             # local test page, not the product UI
+├── docker-compose.yml
+└── .github/workflows/       # CI
 ```
 
 A basic local test client in `test-client/` is used to check the backend as features are built. The final frontend will be built later from the team's design document. Both integrate only through the REST API.
 
 ## Quick start
 
-Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: health checks, organiser and participant sign-in, events with stage rules, invitations, role-scoped reads, zones and the venue builder API (draft, validate, publish, bay hours). The worker has no jobs yet.
+Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: organiser and participant sign-in, events with stage rules, invitations, the venue builder API, vendor and volunteer onboarding, stall allocation, unloading schedules with publish and acknowledge, and notifications. Live operations (check-in, calls, replanning), assistance, analytics, bidding and AWS deployment are not built yet.
+
+The worker must be running for schedules to be generated (`uv run python -m app.worker`).
 
 From the repository root:
 
@@ -91,8 +95,8 @@ curl -i http://localhost:8000/api/v1/health/ready
 Local organiser login and synthetic data (from `backend/`):
 
 ```bash
-uv run python -m app.auth.dev_token --user alice
-uv run python -m app.seed --user alice
+uv run python -m app.cli.dev_token --user alice
+uv run python -m app.cli.seed --user alice
 ```
 
 Paste the token into the test page, or send it as `Authorization: Bearer <token>`. The seed prints an event, vendor and volunteer id to invite. Organiser login needs the server run with `uv`; the containers have no local login key.
@@ -100,12 +104,12 @@ Paste the token into the test page, or send it as `Authorization: Bearer <token>
 Worker, tests and lint (from `backend/`):
 
 ```bash
-uv run python -m app.scheduling.worker
+uv run python -m app.worker
 uv run pytest -q
 uv run ruff check . && uv run ruff format --check .
 ```
 
-Tests use the `stallflow_test` database. To drop and re-migrate it (it refuses any other database): `APP_ENV=test DATABASE_URL=postgresql+psycopg://stallflow:stallflow_local@127.0.0.1:5432/stallflow_test uv run python -m app.reset_test_db`.
+Tests use the `stallflow_test` database. To drop and re-migrate it (it refuses any other database): `APP_ENV=test DATABASE_URL=postgresql+psycopg://stallflow:stallflow_local@127.0.0.1:5432/stallflow_test uv run python -m app.cli.reset_test_db`.
 
 To run the API and worker in containers instead: `docker compose --profile app up --build` (apply migrations first).
 

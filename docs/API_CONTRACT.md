@@ -30,7 +30,7 @@ This file defines the initial agreed API boundary for independently developed cl
 
 Invitation exchange failures return 401 with INVITATION_INVALID, INVITATION_EXPIRED, INVITATION_USED or INVITATION_REVOKED; an expired or revoked participant session returns 401 SESSION_EXPIRED.
 
-Local development only: there is no login endpoint. `uv run python -m app.auth.dev_token --user <name>` (from backend) prints a short-lived organiser bearer token for a synthetic identity. It runs only with DEV_AUTH_ENABLED, keeps its key pair in a git-ignored folder, and production refuses it. Vendors and volunteers use the real invitation flow locally; add the local client origin to CLIENT_ORIGINS.
+Local development only: there is no login endpoint. `uv run python -m app.cli.dev_token --user <name>` (from backend) prints a short-lived organiser bearer token for a synthetic identity. It runs only with DEV_AUTH_ENABLED, keeps its key pair in a git-ignored folder, and production refuses it. Vendors and volunteers use the real invitation flow locally; add the local client origin to CLIENT_ORIGINS.
 
 Share private invitation links with opaque token in a URL fragment or pass token manually. Exchange via POST, remove token from client URL, never put tokens in API query strings/logs. Organiser OIDC login uses Cognito directly; not a custom password endpoint. /me requires valid role identity (organiser not tied to a single event).
 

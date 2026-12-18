@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app.config import Settings
+from app.core.config import Settings
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
@@ -53,7 +53,7 @@ def public_key_path(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def migrated():
-    from app.reset_test_db import reset_test_database
+    from app.cli.reset_test_db import reset_test_database
 
     reset_test_database(make_settings())
 
@@ -61,7 +61,7 @@ def migrated():
 @pytest.fixture
 def db(migrated):
     """An empty migrated database."""
-    from app.db import make_engine
+    from app.core.db import make_engine
 
     engine = make_engine(TEST_DATABASE_URL)
     with engine.begin() as connection:
@@ -140,7 +140,7 @@ class Api:
 
     def subject(self, event_id, kind):
         """Synthetic vendor or volunteer row; onboarding APIs arrive in Task 4."""
-        from app.participants.models import Vendor, Volunteer
+        from app.modules.participants.models import Vendor, Volunteer
 
         model = Vendor if kind == "VENDOR" else Volunteer
         row = model(id=uuid.uuid4(), event_id=uuid.UUID(event_id), name=f"Demo {kind.title()}")

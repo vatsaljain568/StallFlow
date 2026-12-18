@@ -10,7 +10,7 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+      - ./infra/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U stallflow -d stallflow"]
       interval: 3s
@@ -32,7 +32,7 @@ services:
   worker:
     profiles: ["app"]
     build: ./backend
-    command: ["python", "-m", "app.scheduling.worker"]
+    command: ["python", "-m", "app.worker"]
     environment: *app-env
     depends_on:
       db:
