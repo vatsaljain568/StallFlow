@@ -8,9 +8,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
 from app.core.db import is_reachable, make_engine, make_session_factory
-from app.modules.scheduling.jobs import run_once
+from app.modules.analytics.jobs import run_once as run_benchmark
+from app.modules.scheduling.jobs import run_once as run_scheduling
 
 logger = logging.getLogger("stallflow.worker")
+
+
+def run_once(sessions, settings: Settings) -> bool:
+    """One unit of work: scheduling jobs first, then queued benchmark runs."""
+    return run_scheduling(sessions, settings) or run_benchmark(sessions, settings)
 
 
 def run(settings: Settings, stop: threading.Event, once: bool = False) -> bool:

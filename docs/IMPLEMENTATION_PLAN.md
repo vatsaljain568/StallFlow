@@ -120,16 +120,16 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 - [x] Priority/helper-count changes, notes, eligible-volunteer list and volunteer task history.
 - [x] Start, resolution, cancellation, safe requeue; release resources transactionally, notify participants and record vendor feedback separately.
 - [x] Acceptance: vendor views own requests only, volunteers see assigned tasks only, no overlap with existing reservations, simultaneous requests cannot double-book helpers.
-- [ ] Stop for human review before Task 8.
+- [x] Stop for human review before Task 8.
 
 ### Task 8 — Analytics, benchmark and full local integration (P0)
 
-- [ ] Setup/ready counts, delays and waiting metrics with explicit denominators; actual vs projected distinct; unresolved vendors, disruptions and plan revisions.
-- [ ] Analytics response as in API_CONTRACT.md section 12; benchmark run list.
-- [ ] Reproducible synthetic FCFS vs CP-SAT benchmark using identical inputs and hard constraints; save seed and raw outputs. Compare scheduled count, timely readiness, average waiting, makespan and changes on replan; report regression honestly.
-- [ ] Run the full local end-to-end scenario and complete regression/test matrix for all implemented features. Verify migration, restart recovery and production configuration validation locally.
-- [ ] Document runnable local setup commands, actual test/benchmark results, gaps and AWS configuration placeholders.
-- [ ] Acceptance: no live AWS dependency; core workflow passes from clean checkout and synthetic data; backend ready for optional P1 work and deployment.
+- [x] Setup/ready counts, delays and waiting metrics with explicit denominators; actual vs projected distinct; unresolved vendors, disruptions and plan revisions.
+- [x] Analytics response as in API_CONTRACT.md section 12; benchmark run list.
+- [x] Reproducible synthetic FCFS vs CP-SAT benchmark using identical inputs and hard constraints; save seed and raw outputs. Compare scheduled count, timely readiness, average waiting, makespan and changes on replan; report regression honestly.
+- [x] Run the full local end-to-end scenario and complete regression/test matrix for all implemented features. Verify migration, restart recovery and production configuration validation locally.
+- [x] Document runnable local setup commands, actual test/benchmark results, gaps and AWS configuration placeholders.
+- [x] Acceptance: no live AWS dependency; core workflow passes from clean checkout and synthetic data; backend ready for optional P1 work and deployment.
 - [ ] Stop for explicit human review and approval before P1 or release.
 
 ## P1 — Separately approved local enhancements
