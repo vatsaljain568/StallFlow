@@ -4,7 +4,7 @@ Team **Cold Start** | AWS Winter Hacks 2026
 
 StallFlow helps organisers of winter fairs, festive markets, college festivals and exhibitions configure venues, onboard vendors, allocate stalls, optimise arrival/unloading schedules, recover from disruptions and coordinate vendor assistance during the event.
 
-The backend is intended to be integrated with a separately designed web application. This documentation package deliberately does not specify a frontend design, frontend framework, UI components, colour scheme or visual styling.
+The web app in [`frontend/`](frontend/README.md) has the organiser, vendor and volunteer screens and works against the backend through the REST API. It runs locally; see its README.
 
 ## Product modules
 
@@ -56,17 +56,18 @@ stallflow/
 │   │   └── integration/     # real PostgreSQL
 │   ├── pyproject.toml
 │   └── Dockerfile
+├── frontend/                # web app: plain HTML, CSS and JavaScript, no build step
 ├── infra/                   # local database initialisation
 ├── test-client/             # local test page, not the product UI
 ├── docker-compose.yml
 └── .github/workflows/       # CI
 ```
 
-A basic local test client in `test-client/` is used to check the backend as features are built. The final frontend will be built later from the team's design document. Both integrate only through the REST API.
+A basic local test client in `test-client/` is used to check the backend as features are built. The product web app is in `frontend/`. Both integrate only through the REST API.
 
 ## Quick start
 
-Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: organiser and participant sign-in, events with stage rules, invitations, the venue builder API, vendor and volunteer onboarding, stall allocation, unloading schedules with publish and acknowledge, notifications, and live operations (check-in, calls, unloading start and finish, time corrections, disruptions, automatic replan proposals and setup issue reports), and in-event volunteer assistance (help requests, queueing, manual and automatic helper assignment, notes, requeue and cancel). analytics, a reproducible FCFS vs solver benchmark (results in `docs/LOCAL_VERIFICATION.md`), and simulated premium stall bidding (rules, bids, server-clock close, reservations that the winner or organiser confirms or releases, standard fallback). CSV vendor import, QR check-in, venue templates and any-angle rotation are also built. Plain-sentence reasons for schedule changes and a polling endpoint for live updates are built too. AWS deployment and AI extraction are not built. A replan is only a proposal: the organiser reviews and publishes it.
+Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: organiser and participant sign-in, events with stage rules, invitations, the venue builder API, vendor and volunteer onboarding, stall allocation, unloading schedules with publish and acknowledge, notifications, and live operations (check-in, calls, unloading start and finish, time corrections, disruptions, automatic replan proposals and setup issue reports), and in-event volunteer assistance (help requests, queueing, manual and automatic helper assignment, notes, requeue and cancel). analytics, a reproducible FCFS vs solver benchmark (results in `docs/LOCAL_VERIFICATION.md`), and simulated premium stall bidding (rules, bids, server-clock close, reservations that the winner or organiser confirms or releases, standard fallback). CSV vendor import, QR check-in, venue templates and any-angle rotation are also built. Plain-sentence reasons for schedule changes and a polling endpoint for live updates are built too. AWS deployment, Cognito sign-in in the web app and AI extraction are not built. A replan is only a proposal: the organiser reviews and publishes it.
 
 The worker must be running for schedules to be generated (`uv run python -m app.worker`).
 
