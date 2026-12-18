@@ -11,7 +11,7 @@ import json
 import random
 from importlib.metadata import version
 
-from app.modules.scheduling.solver import assignment, options, solve
+from app.modules.scheduling.solver import fcfs, solve
 from app.modules.scheduling.validator import validate
 
 SCENARIOS = {
@@ -82,48 +82,6 @@ def generate(seed: int, scenario: str = "DEFAULT", params: dict | None = None) -
     }
 
 
-def taken(spans: list, start: int, end: int) -> bool:
-    return any(start < b and a < end for a, b in spans)
-
-
-def fcfs(snapshot: dict) -> dict:
-    """First come, first served: the earliest arrival takes the first bay and helpers free at
-    the earliest minute it fits. It never looks ahead and never moves anyone already placed."""
-    spans = {
-        r["id"]: [*r["blocked"], *r.get("busy", [])]
-        for r in (*snapshot["bays"], *snapshot["volunteers"])
-    }
-    horizon = max((b["end"] for b in snapshot["bays"]), default=0)
-    result = []
-    for vendor in sorted(snapshot["vendors"], key=lambda v: (v["earliest"], v["id"])):
-        bays, helpers, reason = options(snapshot, vendor)
-        chosen = None
-        for start in range(vendor["earliest"], horizon) if not reason else []:
-            end = start + vendor["unload"]
-            for bay in bays:
-                if start < bay["start"] or end > bay["end"] or taken(spans[bay["id"]], start, end):
-                    continue
-                free = [
-                    h["id"]
-                    for h in helpers
-                    if h["start"] <= start
-                    and end <= h["end"]
-                    and not taken(spans[h["id"]], start, end)
-                ]
-                if len(free) >= vendor["helpers"]:
-                    chosen = (start, bay["id"], free[: vendor["helpers"]])
-                    break
-            if chosen:
-                break
-        if chosen:
-            for ident in (chosen[1], *chosen[2]):
-                spans[ident].append([chosen[0], chosen[0] + vendor["unload"]])
-        result.append(assignment(snapshot, vendor, chosen, reason))
-    order = {v["id"]: n for n, v in enumerate(snapshot["vendors"])}
-    result.sort(key=lambda a: order[a["vendor_id"]])
-    return {"solver_status": "FCFS", "assignments": result}
-
-
 def metrics(snapshot: dict, assignments: list[dict]) -> dict:
     vendors = {v["id"]: v for v in snapshot["vendors"]}
     placed = [a for a in assignments if a["start"] is not None]
@@ -167,7 +125,7 @@ def after_closure(snapshot: dict, initial: list[dict], cfg: dict) -> tuple[dict,
             for ident in (item["bay_id"], *item["volunteer_ids"]):
                 by_id[ident]["busy"].append([item["start"], item["end"]])
     remaining = [
-        {**v, "earliest": max(v["earliest"], cut)}
+        {**v, "earliest": max(v["earliest"], cut), "waited": max(0, cut - v["earliest"])}
         for v in snapshot["vendors"]
         if v["id"] not in done
     ]

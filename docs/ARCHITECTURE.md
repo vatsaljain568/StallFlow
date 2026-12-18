@@ -188,9 +188,12 @@ For each eligible, nonterminal, unsatisfied vendor (including HAND_CARRY, which 
 
 1. Maximise number predicted ready on/before planned opening.
 2. Maximise scheduled vendor count (avoids dropping late vendors to reduce wait).
-3. Minimise total waiting proxy: max(0, start − actual arrival or expected/earliest arrival) for assigned vendors.
-4. During replanning, minimise changed bays/start times/helper assignments relative to published plan.
-5. Minimise makespan (maximum predicted ready time of scheduled work).
+3. Minimise the longest wait of any assigned vendor, counting minutes a checked-in vendor has already waited before a replan.
+4. Minimise total waiting proxy: max(0, start − actual arrival or expected/earliest arrival) for assigned vendors.
+5. During replanning, minimise changed bays/start times/helper assignments relative to published plan.
+6. Minimise makespan (maximum predicted ready time of scheduled work).
+
+The search starts from a first come, first served plan (a hint only; it never overrides an objective).
 
 Use sequential objectives with fixed previous objective optima when proved, or bounded dominance-safe weights. Document actual implementation and time limits. Do not allow arbitrary weights to violate priority. For absent future knowledge, predictions are estimates. If only FEASIBLE found within budget, label it FEASIBLE, never call it mathematically optimal. Set a small bounded solver time budget across all objective stages (SOLVER_TIME_LIMIT_S, e.g. 5s; tune on the synthetic fixture). Tests and benchmarks use one search worker, a fixed random seed and a deterministic time limit, and record the OR-Tools version so results are reproducible. Validate every result independently using current snapshot before publication. Handle INFEASIBLE, UNKNOWN, MODEL_INVALID explicitly; preserve last safe plan and expose unresolved work. Use safe deterministic greedy fallback only if it passes the identical validator and is clearly labelled.
 

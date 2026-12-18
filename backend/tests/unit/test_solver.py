@@ -1,3 +1,7 @@
+from datetime import UTC, datetime
+from types import SimpleNamespace
+
+from app.modules.scheduling.snapshot import Clock, waited
 from app.modules.scheduling.solver import solve
 from app.modules.scheduling.validator import validate
 
@@ -97,3 +101,29 @@ def test_validator_catches_broken_plans():
     alone = [{**a, "volunteer_ids": []} for a in good]
     assert "HELPER_COUNT" in validate(data, alone)
     assert "MISSING_VENDOR" in validate(data, good[:1])
+
+
+def test_a_long_job_is_not_left_waiting_behind_a_stream_of_short_ones():
+    # Serving every short job on arrival gives the lowest total wait, but starves the long one.
+    stream = [vendor(f"s{n:02d}", eta=10 * n, unload=10) for n in range(20)]
+    data = snapshot([vendor("long", unload=60), *stream], cutoff=300, opening=400)
+    result = by_vendor(solve(data))
+    waits = [result[v["id"]]["start"] - v["earliest"] for v in data["vendors"]]
+    assert validate(data, list(result.values())) == []
+    assert max(waits) <= 60
+
+
+def test_a_vendor_who_has_already_been_waiting_goes_first():
+    # On a replan both can start "now", but one has been at the gate for 100 minutes.
+    data = snapshot([vendor("new", unload=20), {**vendor("old", unload=30), "waited": 100}])
+    result = by_vendor(solve(data))
+    assert result["old"]["start"] == 0 and result["new"]["start"] == 30
+
+
+def test_only_a_real_check_in_counts_as_time_already_waited():
+    clock = Clock(datetime(2026, 12, 24, 0, 0, tzinfo=UTC))
+    here = SimpleNamespace(checked_in_at=clock.at(30), eta_at=clock.at(0))
+    coming = SimpleNamespace(checked_in_at=None, eta_at=clock.at(0))
+    assert waited(clock, here, floor=100) == 70
+    assert waited(clock, coming, floor=100) == 0
+    assert waited(clock, here, floor=10) == 0
