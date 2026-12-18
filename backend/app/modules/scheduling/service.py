@@ -1,6 +1,8 @@
 """Proposals, publication and staleness. Callers hold the event row lock."""
 
+import os
 import uuid
+from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -11,11 +13,18 @@ from app.modules.events.access import require_revision, require_stage
 from app.modules.events.models import Event
 from app.modules.notifications.models import Notification
 from app.modules.participants.models import Vendor
-from app.modules.scheduling.models import ScheduleAssignment, ScheduleHelper, ScheduleVersion
+from app.modules.scheduling.models import (
+    ScheduleAssignment,
+    ScheduleHelper,
+    ScheduleVersion,
+    SchedulingJob,
+)
 from app.modules.scheduling.snapshot import Clock, as_minutes, build, published_plan, rows
 from app.modules.scheduling.validator import violations
 
 PLANNING_STAGES = ("ALLOCATION_FINALIZED", "SETUP_ACTIVE")
+# A change moves a plan only if a slot slips by more than this many minutes.
+SLIP_MIN = int(os.environ.get("REPLAN_SLIP_THRESHOLD_MIN", "10"))
 
 
 def notify(session, event_id, subject_type, subject_id, kind, version_id, message) -> None:
@@ -76,7 +85,41 @@ def store(session: Session, event: Event, kind: str, status: str, snapshot, assi
                     assignment_id=row.id, volunteer_id=uuid.UUID(helper), event_id=event.id
                 )
             )
+    carry_locked_work(session, event, version, snapshot)
     return version
+
+
+def carry_locked_work(session: Session, event: Event, version, snapshot: dict) -> None:
+    """Called, started and finished work stays in the plan exactly as it happened."""
+    live = published_plan(session, event.id)
+    if not live or not snapshot.get("frozen"):
+        return
+    for row, helpers in rows(session, live.id):
+        if str(row.vendor_id) not in snapshot["frozen"]:
+            continue
+        copy = ScheduleAssignment(
+            id=uuid.uuid4(),
+            schedule_version_id=version.id,
+            event_id=event.id,
+            vendor_id=row.vendor_id,
+            layout_version_id=row.layout_version_id,
+            bay_id=row.bay_id,
+            recommended_arrival_at=row.recommended_arrival_at,
+            unload_start_at=row.unload_start_at,
+            unload_end_at=row.unload_end_at,
+            estimated_ready_at=row.estimated_ready_at,
+            classification=row.classification,
+            reason_codes=row.reason_codes,
+            acknowledged_at=row.acknowledged_at,
+        )
+        session.add(copy)
+        session.flush()
+        for helper in helpers:
+            session.add(
+                ScheduleHelper(
+                    assignment_id=copy.id, volunteer_id=uuid.UUID(helper), event_id=event.id
+                )
+            )
 
 
 def find(session: Session, event_id, schedule_id) -> ScheduleVersion:
@@ -107,6 +150,7 @@ def publish(session: Session, event: Event, schedule_id, expected_revision: int)
     clock = Clock(event.setup_start_at)
     new_rows = rows(session, version.id)
     problems = violations(snapshot, [as_minutes(clock, row, h) for row, h in new_rows])
+    locked_vendors = set(snapshot["frozen"])
     if problems:
         raise ApiError(
             409,
@@ -122,6 +166,8 @@ def publish(session: Session, event: Event, schedule_id, expected_revision: int)
         session.flush()  # free the one-published-plan slot first
     version.status, version.published_at = "PUBLISHED", now()
     for row, helpers in new_rows:
+        if str(row.vendor_id) in locked_vendors:
+            continue
         vendor = session.get(Vendor, row.vendor_id)
         before = previous.get(row.vendor_id)
         if before and unchanged(*before, row, helpers):
@@ -154,22 +200,68 @@ def publish(session: Session, event: Event, schedule_id, expected_revision: int)
     }
 
 
-def mark_stale(session: Session, event: Event) -> None:
-    """After a change, flag published slots that no longer work. Replanning is Task 6."""
+@dataclass
+class Outcome:
+    material: bool = False
+    job_id: uuid.UUID | None = None
+    affected: list = field(default_factory=list)
+
+
+def unscheduled_vendors(snapshot: dict, plan_rows) -> list[str]:
+    placed = {
+        str(r.vendor_id)
+        for r, _ in plan_rows
+        if r.unload_start_at is not None and r.validity == "VALID"
+    }
+    return [v["id"] for v in snapshot["vendors"] if v["id"] not in placed]
+
+
+def enqueue(session: Session, event: Event, cause: str) -> SchedulingJob:
+    """One queued replan per event: an older queued job is dropped for the new one."""
+    for old in session.scalars(
+        select(SchedulingJob).where(
+            SchedulingJob.event_id == event.id, SchedulingJob.status == "QUEUED"
+        )
+    ):
+        old.status = "STALE"
+    session.flush()
+    job = SchedulingJob(
+        id=uuid.uuid4(),
+        event_id=event.id,
+        target_revision=event.planning_revision,
+        trigger="REPLAN",
+        cause=cause,
+    )
+    session.add(job)
+    session.flush()
+    return job
+
+
+def changed(session: Session, event: Event, cause: str, capacity: bool = False) -> Outcome:
+    """The one place that decides whether a change to live state is material.
+
+    Before a schedule is published every change counts. Afterwards only a change that makes a
+    published slot unworkable, slips it past the threshold, turns an on-time slot late or frees
+    room for a vendor who has no slot moves the revision and queues a replan.
+    """
     plan = published_plan(session, event.id)
-    if not plan:
-        return
+    if plan is None or event.stage in ("DRAFT", "ONBOARDING"):
+        event.planning_revision += 1
+        return Outcome(material=True)
     session.flush()
     snapshot = build(session, event)
     clock = Clock(event.setup_start_at)
     current = rows(session, plan.id)
     reasons: dict = {}
-    for vendor_id, code in violations(snapshot, [as_minutes(clock, r, h) for r, h in current]):
+    found = violations(snapshot, [as_minutes(clock, r, h) for r, h in current], SLIP_MIN)
+    for vendor_id, code in found:
         reasons.setdefault(vendor_id, code)
+    affected = []
     for row, _ in current:
         code = reasons.get(str(row.vendor_id))
         if code and code != "MISSING_VENDOR" and row.validity == "VALID":
             row.validity, row.stale_reason = "STALE", code
+            affected.append(str(row.vendor_id))
             notify(
                 session,
                 event.id,
@@ -179,6 +271,22 @@ def mark_stale(session: Session, event: Event) -> None:
                 plan.id,
                 "Your unloading slot is no longer valid. Wait for a new plan.",
             )
+    material = bool(affected) or (capacity and bool(unscheduled_vendors(snapshot, current)))
+    if not material:
+        return Outcome()
+    event.planning_revision += 1
+    job = enqueue(session, event, cause) if event.stage in PLANNING_STAGES else None
+    return Outcome(material=True, job_id=job.id if job else None, affected=affected)
+
+
+def retire_assignment(session: Session, event: Event, vendor_id, reason: str) -> None:
+    """A cancelled or absent vendor's slot is no longer theirs. Not a reason to replan."""
+    plan = published_plan(session, event.id)
+    if not plan:
+        return
+    for row, _ in rows(session, plan.id):
+        if row.vendor_id == vendor_id and row.validity == "VALID":
+            row.validity, row.stale_reason = "STALE", reason
 
 
 def manual(session: Session, event: Event, expected_revision, base_id, changes) -> ScheduleVersion:

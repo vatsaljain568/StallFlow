@@ -77,6 +77,8 @@ class VendorOut(schemas.Response):
     setup_min: int | None
     helpers_required: int | None
     status: str
+    checked_in_at: datetime | None
+    ready_at: datetime | None
     allocation_preference: str
     exclusion_reason: str | None
     created_at: datetime

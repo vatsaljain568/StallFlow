@@ -6,6 +6,12 @@ from app.modules.allocation.models import AllocationCandidate, StallAllocation
 from app.modules.auth.models import Invitation, ParticipantSession, User
 from app.modules.events.models import Event
 from app.modules.notifications.models import Notification
+from app.modules.operations.models import (
+    ActiveHelperAssignment,
+    Disruption,
+    UnloadingOperation,
+    VendorReport,
+)
 from app.modules.participants.models import Unavailability, Vendor, Volunteer
 from app.modules.scheduling.models import (
     ScheduleAssignment,
@@ -16,6 +22,10 @@ from app.modules.scheduling.models import (
 from app.modules.venue.models import LoadingBay, Stall, VenueLayout, Zone
 
 __all__ = [
+    "ActiveHelperAssignment",
+    "Disruption",
+    "UnloadingOperation",
+    "VendorReport",
     "Notification",
     "ScheduleAssignment",
     "ScheduleHelper",

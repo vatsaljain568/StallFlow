@@ -5,12 +5,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.core.orm import audit
+from app.core.orm import audit, now
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import member_event, not_found, owned_event, require_revision
 from app.modules.events.models import Event
-from app.modules.participants.models import Volunteer
-from app.modules.scheduling.service import mark_stale
+from app.modules.participants.models import Unavailability, Volunteer
+from app.modules.scheduling.service import changed
 from app.modules.venue import service, views
 from app.modules.venue.geometry import validate
 from app.modules.venue.models import LoadingBay, Zone
@@ -101,10 +101,23 @@ def bay_window(event: Event, bay: LoadingBay):
     )
 
 
-def runtime(event: Event, bay: LoadingBay) -> dict:
+def runtime(session: Session, event: Event, bay: LoadingBay) -> dict:
     start, end = bay_window(event, bay)
-    # Temporary closures arrive with disruptions in Task 6.
-    return {"closed": False, "availability_start_at": start, "availability_end_at": end}
+    moment = now()
+    closure = session.scalar(
+        select(Unavailability).where(
+            Unavailability.resource_id == bay.id,
+            Unavailability.cleared_at.is_(None),
+            Unavailability.start_at <= moment,
+            (Unavailability.end_at.is_(None)) | (Unavailability.end_at > moment),
+        )
+    )
+    return {
+        "closed": closure is not None,
+        "closed_until_at": closure.end_at if closure else None,
+        "availability_start_at": start,
+        "availability_end_at": end,
+    }
 
 
 @router.get("/venue")
@@ -131,7 +144,7 @@ def read_venue(
                 "allowed_vehicle_types": bay.allowed_vehicle_types,
                 "active": bay.active,
             }
-            item["runtime"] = runtime(event, bay)
+            item["runtime"] = runtime(session, event, bay)
         elif item["kind"] == "STALL" and principal.actor_type == "VENDOR":
             item["vendor_view"] = viewer.view(item["id"])
         elements.append(item)
@@ -159,13 +172,13 @@ def change_bay_hours(
     start, end = bay_window(event, bay)
     if start >= end:
         raise ApiError(422, "VALIDATION_ERROR", "The bay must open before it closes.")
-    event.planning_revision += 1
-    mark_stale(session, event)
+    session.flush()
+    changed(session, event, "BAY_HOURS_CHANGED", capacity=True)
     audit(session, principal, event.id, "loading_bay.hours_changed", bay.id)
     return {
         "id": bay.id,
         "event_id": event.id,
-        "runtime": runtime(event, bay),
+        "runtime": runtime(session, event, bay),
         "planning_revision": event.planning_revision,
     }
 

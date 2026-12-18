@@ -17,6 +17,7 @@ from app.modules.events.schemas import (
     TransitionIn,
     check_order,
 )
+from app.modules.operations.service import unfinished_unloading
 from app.modules.scheduling.snapshot import published_plan
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -113,7 +114,9 @@ def blockers(session: Session, event: Event, target: str) -> list[str]:
         return [f"The event must be {PREVIOUS_STAGE[target]}; it is {event.stage}."]
     if target == "SETUP_ACTIVE" and not published_plan(session, event.id):
         return ["A published schedule is required."]
-    # Tasks 6 and 7 add the unloading and assistance checks for CLOSED.
+    if target == "CLOSED" and (open_work := unfinished_unloading(session, event)):
+        return [f"{open_work} unloading still called or in progress; finish or retract it."]
+    # Task 7 adds the assistance check for CLOSED.
     return []
 
 
