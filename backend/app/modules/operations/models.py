@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, ForeignKeyConstraint, Index, text
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -55,6 +55,10 @@ class ActiveHelperAssignment(Base):
 
     __tablename__ = "active_helper_assignments"
     __table_args__ = (
+        CheckConstraint(
+            "(operation_id IS NULL) <> (assistance_request_id IS NULL)",
+            name="ck_active_helper_assignments_one_kind",
+        ),
         Index(
             "uq_active_helper_assignments_unreleased",
             "volunteer_id",
@@ -66,8 +70,11 @@ class ActiveHelperAssignment(Base):
     id: Mapped[uuid.UUID] = primary_key()
     event_id: Mapped[uuid.UUID] = event_key()
     volunteer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("volunteers.id", ondelete="CASCADE"))
-    operation_id: Mapped[uuid.UUID] = mapped_column(
+    operation_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("unloading_operations.id", ondelete="CASCADE"), index=True
+    )
+    assistance_request_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("assistance_requests.id", ondelete="CASCADE"), index=True
     )
     state: Mapped[str] = mapped_column(default="RESERVED")
     created_at: Mapped[datetime] = created()
@@ -93,5 +100,9 @@ class VendorReport(Base):
     id: Mapped[uuid.UUID] = primary_key()
     event_id: Mapped[uuid.UUID] = event_key()
     vendor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(default="SETUP_ISSUE", server_default="SETUP_ISSUE")
+    assistance_request_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("assistance_requests.id", ondelete="CASCADE")
+    )
     description: Mapped[str]
     created_at: Mapped[datetime] = created()

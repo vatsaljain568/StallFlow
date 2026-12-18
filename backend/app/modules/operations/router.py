@@ -213,7 +213,7 @@ def list_reports(
         select(VendorReport, Vendor.name)
         .join(Vendor, Vendor.id == VendorReport.vendor_id)
         .where(VendorReport.event_id == event_id)
-        .order_by(VendorReport.created_at.desc())
+        .order_by(VendorReport.created_at.desc(), VendorReport.id)
     )
     return {
         "items": [
@@ -221,6 +221,8 @@ def list_reports(
                 "id": report.id,
                 "vendor_id": report.vendor_id,
                 "vendor_name": name,
+                "kind": report.kind,
+                "assistance_request_id": report.assistance_request_id,
                 "description": report.description,
                 "created_at": report.created_at,
             }
@@ -361,6 +363,12 @@ def snapshot(
             else None
         ),
         "setup_issue_report_count": len(
-            list(session.scalars(select(VendorReport.id).where(VendorReport.event_id == event_id)))
+            list(
+                session.scalars(
+                    select(VendorReport.id).where(
+                        VendorReport.event_id == event_id, VendorReport.kind == "SETUP_ISSUE"
+                    )
+                )
+            )
         ),
     }
