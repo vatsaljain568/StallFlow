@@ -1,0 +1,39 @@
+// Bay-by-time chart of a plan.
+import { h, time } from './ui.js'
+
+export function timeline(assignments, { bays, vendorName, ops, opening }) {
+  const slots = assignments.filter((a) => a.unload_start_at)
+  if (!slots.length) return h('div', { class: 'empty' }, 'No timed slots yet')
+  const t = (iso) => new Date(iso).getTime()
+  const from = Math.min(...slots.map((a) => t(a.unload_start_at)))
+  const to = Math.max(...slots.map((a) => t(a.estimated_ready_at || a.unload_end_at)), opening ? t(opening) : 0)
+  const width = 1000, left = 56, row = 40
+  const x = (iso) => left + ((t(iso) - from) / Math.max(1, to - from)) * (width - left - 16)
+  const height = bays.length * row + 46
+  const svg = h('svg:svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Unloading timeline. The table below has the same information.' })
+  const text = (tx, ty, value, extra = {}) => h('svg:text', { x: tx, y: ty, 'font-size': 12, fill: '#23356b', ...extra }, value)
+  for (let i = 0; i <= 6; i++) {
+    const at = new Date(from + ((to - from) * i) / 6).toISOString()
+    svg.append(h('svg:line', { x1: x(at), y1: 22, x2: x(at), y2: height - 8, stroke: '#c3bba9' }), text(x(at), 14, time(at), { 'text-anchor': i === 0 ? 'start' : i === 6 ? 'end' : 'middle' }))
+  }
+  bays.forEach((bay, i) => {
+    const y = 26 + i * row
+    svg.append(text(8, y + 20, bay.code, { 'font-weight': 700, 'font-size': 14 }))
+    for (const a of slots.filter((s) => s.bay_id === bay.bay_id)) {
+      const state = ops?.[a.vendor_id]
+      const fill = a.validity === 'STALE' ? '#d4505f' : ['SETTING_UP', 'READY'].includes(state) ? '#2d6a4f' : state === 'UNLOADING' ? '#5b7fb8' : a.classification === 'LATE' ? '#e8792b' : '#f2b83d'
+      const w = Math.max(4, x(a.unload_end_at) - x(a.unload_start_at))
+      const name = vendorName[a.vendor_id] || ''
+      const fits = Math.floor((w - 8) / 6.4)
+      svg.append(h('svg:g', null,
+        h('svg:title', null, `${name}: ${time(a.unload_start_at)} to ${time(a.unload_end_at)}`),
+        h('svg:rect', { x: x(a.unload_start_at), y: y + 4, width: w, height: 24, fill, stroke: '#23356b' }),
+        // A name that does not fit is left to the tooltip and table, not cut to one letter.
+        fits >= 4 ? text(x(a.unload_start_at) + 4, y + 20, name.length > fits ? `${name.slice(0, fits - 1)}…` : name, { 'font-size': 11, 'font-weight': 700, fill: fill === '#f2b83d' ? '#1a2857' : '#f8eedb' }) : null))
+    }
+  })
+  if (opening) svg.append(h('svg:line', { x1: x(opening), y1: 22, x2: x(opening), y2: height - 8, stroke: '#a8324a', 'stroke-width': 2 }), text(x(opening), height - 1, 'Opening', { 'text-anchor': 'end', fill: '#a8324a', 'font-weight': 700 }))
+  const now = new Date().toISOString()
+  if (t(now) > from && t(now) < to) svg.append(h('svg:line', { x1: x(now), y1: 22, x2: x(now), y2: height - 8, stroke: '#1a2857', 'stroke-width': 2, 'stroke-dasharray': '6 4' }))
+  return h('div', { class: 'plan' }, svg)
+}

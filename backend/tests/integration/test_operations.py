@@ -584,3 +584,10 @@ def test_participants_cannot_run_the_operation_for_someone_else(api):
         assert refused.status_code == 403
     assert client.get(url(event, "/disruptions")).status_code == 403
     assert client.post(url(event, "/disruptions"), json={}, headers=headers).status_code == 403
+
+
+def test_operations_work_before_a_venue_is_published(api):
+    event = api.event(stage="DRAFT")
+    response = api.http.get(f"/api/v1/events/{event['id']}/operations", headers=bearer())
+    assert response.status_code == 200, response.text
+    assert response.json()["bays"] == []

@@ -276,7 +276,7 @@ def snapshot(
     bays = []
     for bay in session.scalars(
         select(LoadingBay)
-        .where(LoadingBay.layout_version_id == layout.id)
+        .where(LoadingBay.layout_version_id == (layout.id if layout else None))
         .order_by(LoadingBay.code)
     ):
         closure = session.scalar(

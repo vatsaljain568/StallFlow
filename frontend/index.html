@@ -1,0 +1,626 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StallFlow — event setup software for organisers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#1d2b5e}
+a{color:#e8792b}a:hover{color:#23356b}
+.lp{position:relative;font-family:'Figtree',system-ui,sans-serif;color:#23356b;background:#f1e3c6}
+.lp :focus-visible{outline:3px solid #e8792b;outline-offset:3px}
+.rz{font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-weight:800;letter-spacing:-.02em}
+.lp-nav{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(16px,3vw,36px);flex-wrap:wrap;background:#1a2857;color:#f1e3c6}
+.lp-nav a{color:#f1e3c6;text-decoration:none;font-size:15px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0 10px}
+.lp-nav a:hover{color:#fff;text-decoration:underline}
+.lp-nav .lp-signin{background:#f8eedb;color:#23356b;border:2px solid #f8eedb;padding:0 14px;margin-left:6px}
+.lp-nav .lp-signin:hover{background:#fff;color:#23356b;text-decoration:none}
+.lp-stage{position:sticky;top:0;height:min(100vh,920px);min-height:600px;margin-bottom:max(-100vh,-920px);overflow:hidden;background:#1a2857}
+.lp-scene{position:absolute;left:0;top:0;width:100%;height:calc(100% - 96px);display:block}
+.lp-ch{position:relative;z-index:2;min-height:min(100vh,920px);display:flex;align-items:center;box-sizing:border-box;padding:100px clamp(20px,4vw,64px) 140px;pointer-events:none}
+.lp-card{max-width:400px;pointer-events:auto;background:#f8eedb;border:2px solid #23356b;box-shadow:8px 8px 0 #e8792b;padding:24px 26px 26px}
+.lp-card h2{margin:6px 0 10px;font-size:clamp(30px,2.8vw,40px);line-height:1.08;color:#23356b}
+.lp-card p{margin:0;font-size:17px;line-height:1.55;color:#3a4a7c}
+.lp-step{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#b14d14}
+.lp-step b{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:26px;line-height:1;color:#e8792b}
+.lp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;font-size:16px;font-weight:600;text-decoration:none;border:2px solid #23356b;color:#23356b}
+.lp-btn.solid{background:#e8792b;border-color:#e8792b;color:#1a2857}.lp-btn.solid:hover{background:#f08a3f;color:#1a2857}
+.lp-btn.line{background:#f8eedb}.lp-btn.line:hover{background:#fff;color:#23356b}
+.lp-band{position:absolute;left:0;right:0;bottom:0;height:96px;z-index:3;background:#e8792b;border-top:3px solid #23356b}
+.lp-rail{position:absolute;left:clamp(16px,4vw,64px);right:clamp(16px,4vw,64px);top:0;bottom:0}
+.lp-road{position:absolute;left:0;right:0;top:40px;height:4px;background:repeating-linear-gradient(90deg,#1a2857 0 16px,transparent 16px 26px)}
+.lp-fill{position:absolute;left:0;top:39px;height:6px;background:#1a2857;width:0}
+.lp-stations{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.lp-station{position:relative;background:none;border:0;cursor:pointer;color:#5a2a0e;font-family:inherit;font-size:14px;font-weight:600;padding:56px 0 0;min-height:44px;text-align:left}
+.lp-station::before{content:'';position:absolute;left:0;top:35px;width:10px;height:10px;background:#e8792b;border:3px solid #1a2857}
+.lp-station[aria-current="step"]{color:#1a2857}
+.lp-station[aria-current="step"]::before,.lp-station.done::before{background:#1a2857}
+.lp-station.end{cursor:default}
+.lp-truck{position:absolute;left:0;top:6px;width:72px;height:36px;pointer-events:none;will-change:transform}
+.lp-hint{position:absolute;left:50%;bottom:116px;transform:translateX(-50%);z-index:3;font-size:14px;font-weight:600;color:#23356b;background:#f8eedb;border:2px solid #23356b;padding:6px 14px;display:flex;align-items:center;gap:8px}
+.lp-walk{position:relative;z-index:2;padding:110px clamp(20px,5vw,80px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;align-items:center;max-width:1280px;margin:0 auto}
+.lp-steps{list-style:none;margin:0;padding:0;border:2px solid #23356b;background:#f8eedb;box-shadow:8px 8px 0 #e8792b}
+.lp-steps li{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:start;padding:18px 20px;border-top:2px solid #23356b}
+.lp-steps li:first-child{border-top:0}
+.lp-steps b{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:30px;line-height:1;color:#e8792b}
+.lp-foot{position:relative;z-index:4;overflow:hidden;background:#1a2857;color:#f1e3c6;padding:150px clamp(20px,5vw,80px) 34px}
+.lp-dots{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lp-foot-in{position:relative;max-width:1180px;margin:0 auto}
+.lp-big{margin:0 auto;text-align:center;font-size:clamp(46px,6.6vw,96px);line-height:1.04;max-width:920px;background:linear-gradient(95deg,#e8792b 0%,#f29b3a 38%,#f2c14e 72%,#f8eedb 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-pill{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:999px;font-size:17px;font-weight:600;text-decoration:none}
+.lp-pill.line{border:1.5px solid #f1e3c6;color:#f8eedb}.lp-pill.line:hover{background:rgba(241,227,198,.1);color:#fff}
+.lp-pill.muted{background:rgba(241,227,198,.12);color:#d9cdb2}.lp-pill.muted:hover{background:rgba(241,227,198,.2);color:#fff}
+.lp-links{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid rgba(241,227,198,.22);margin-top:170px;padding-top:26px}
+.lp-links nav{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.lp-links nav a{color:#d9cdb2;text-decoration:none;font-size:17px;min-height:44px;display:inline-flex;align-items:center;padding:0 8px}
+.lp-links nav a:hover{color:#fff}
+.lp-legal{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin-top:8px;color:#b3ab92;font-size:15px}
+@media (max-width:860px){
+.lp-ch{align-items:flex-end;padding-bottom:116px}
+.lp-card{padding:18px 20px 20px;box-shadow:6px 6px 0 #e8792b}
+.lp-card h2{font-size:27px}.lp-card p{font-size:16px}
+.lp-station span{display:none}
+.lp-station[aria-current="step"] span{display:inline;position:absolute;left:0;white-space:nowrap}
+.lp-walk{grid-template-columns:minmax(0,1fr);padding:80px 20px}
+.lp-hint{display:none}
+.lp-links{margin-top:110px}
+}
+@media (max-height:760px){
+.lp-ch{padding-top:78px;padding-bottom:112px}
+.lp-card{padding:18px 22px 20px}
+.lp-card h1{font-size:40px!important;margin-bottom:10px!important}
+.lp-card p{font-size:16px!important;margin-bottom:16px!important}
+.lp-card h2{font-size:28px}
+.lp-hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){.lp *{transition:none!important;animation:none!important}}
+</style>
+<div id="root"></div><template id="tpl">
+<div class="lp">
+  <header class="lp-nav">
+    <a href="#top" aria-label="StallFlow home" style="gap: 10px; padding-left: 0">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="16" height="16" fill="#23356b"></rect><rect x="3" y="2" width="10" height="1" fill="#e8792b"></rect><rect x="2" y="3" width="12" height="2" fill="#e8792b"></rect><rect x="2" y="5" width="2" height="2" fill="#f8eedb"></rect><rect x="4" y="5" width="2" height="2" fill="#e8792b"></rect><rect x="6" y="5" width="2" height="2" fill="#f8eedb"></rect><rect x="8" y="5" width="2" height="2" fill="#e8792b"></rect><rect x="10" y="5" width="2" height="2" fill="#f8eedb"></rect><rect x="12" y="5" width="2" height="2" fill="#e8792b"></rect><rect x="3" y="8" width="10" height="5" fill="#f8eedb"></rect><rect x="5" y="9" width="6" height="4" fill="#8c3a26"></rect><rect x="2" y="13" width="12" height="1" fill="#f2c14e"></rect></svg>
+      <span class="rz" style="font-size: 22px; color: #f8eedb">StallFlow</span>
+    </a>
+    <nav aria-label="Main" style="display: flex; align-items: center; gap: 2px; flex-wrap: wrap">
+      <a href="#how">How it works</a>
+      <a href="#walk">The ground</a>
+      <a href="https://github.com/vatsaljain568/StallFlow">GitHub</a>
+      <a href="app.html#/invite">Open an invitation</a>
+      <a class="lp-signin" href="app.html#/signin">Organiser sign in</a>
+    </nav>
+  </header>
+
+  <section class="lp-story" id="top" ref="{{ setStory }}" aria-label="How an event comes together">
+    <div class="lp-stage">
+      <canvas class="lp-scene" ref="{{ setScene }}" role="img" aria-label="Aerial view of the Lanternfield Winter Fair on the Old Polo Ground. As you scroll, the empty ground is laid out, vendors are matched to stalls, delivery vans unload at the loading bays, a bay closes and the plan is redone, volunteers take their lanes, and the event opens at night."></canvas>
+      <div class="lp-band">
+        <div class="lp-rail" aria-label="Event stages">
+          <div class="lp-road"></div>
+          <div class="lp-fill" ref="{{ setFill }}"></div>
+          <div class="lp-truck" ref="{{ setTruck }}" aria-hidden="true">
+            <svg width="72" height="36" viewBox="0 0 24 12" shape-rendering="crispEdges">
+              <rect x="0" y="1" width="15" height="7" fill="#23356b"></rect><rect x="1" y="2" width="13" height="5" fill="#f8eedb"></rect>
+              <rect x="3" y="3" width="9" height="2" fill="#e8792b"></rect>
+              <rect x="15" y="3" width="6" height="5" fill="#23356b"></rect><rect x="16" y="4" width="3" height="2" fill="#9fc3ef"></rect><rect x="21" y="5" width="2" height="3" fill="#23356b"></rect><rect x="22" y="6" width="1" height="1" fill="#f2c14e"></rect>
+              <g class="lp-wheel"><rect x="3" y="8" width="3" height="3" fill="#1a2857"></rect><rect x="4" y="9" width="1" height="1" fill="#f8eedb"></rect></g>
+              <g class="lp-wheel"><rect x="16" y="8" width="3" height="3" fill="#1a2857"></rect><rect x="17" y="9" width="1" height="1" fill="#f8eedb"></rect></g>
+            </svg>
+          </div>
+          <div class="lp-stations">
+            <sc-for list="{{ stations }}" as="s" hint-placeholder-count="6">
+              <sc-if value="{{ s.isBtn }}" hint-placeholder-val="{{ true }}"><button type="button" class="{{ s.cls }}" aria-current="{{ s.current }}" onClick="{{ s.go }}"><span>{{ s.name }}</span></button></sc-if>
+              <sc-if value="{{ s.isEnd }}" hint-placeholder-val="{{ false }}"><span class="lp-station end"><span>{{ s.name }}</span></span></sc-if>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <sc-if value="{{ showHint }}" hint-placeholder-val="{{ true }}">
+        <div class="lp-hint" aria-hidden="true">Scroll to build the event
+          <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M0 1h1v1h1v1h1v1h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0z" fill="#23356b"></path></svg>
+        </div>
+      </sc-if>
+    </div>
+
+    <div class="lp-ch" data-ch="0">
+      <div class="lp-card" style="max-width: 520px; padding: 30px 32px 32px">
+        <h1 class="rz" style="margin: 0 0 14px; font-size: clamp(40px, 4.6vw, 64px); line-height: 1.02; color: #23356b">Every stall set up before the gates open.</h1>
+        <p style="margin: 0 0 24px; font-size: 18px; line-height: 1.55; color: #3a4a7c">Event-operations software for organisers. StallFlow plans who unloads where and when, replans when something goes wrong, and puts each vendor’s next step on their phone. Scroll to watch an empty ground become a live event.</p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap">
+          <a class="lp-btn solid" href="app.html#/tour">Fly over the ground</a>
+          <a class="lp-btn line" href="#how">See how it works</a>
+        </div>
+      </div>
+    </div>
+    <div class="lp-ch" data-ch="1" id="how">
+      <div class="lp-card"><div class="lp-step"><b>1</b>Draft</div>
+        <h2 class="rz">Draw the ground</h2>
+        <p>Stalls of any size, loading bays, gates and walkways, in real metres. Overlaps and missing bays are flagged before you publish.</p></div>
+    </div>
+    <div class="lp-ch" data-ch="2">
+      <div class="lp-card"><div class="lp-step"><b>2</b>Onboarding, then allocation</div>
+        <h2 class="rz">Fit vendors to stalls</h2>
+        <p>Vendors join from a private invite and tell you their size, power, water and vehicle. Each one is matched to a stall that fits. Anyone left out is listed with the reason.</p></div>
+    </div>
+    <div class="lp-ch" data-ch="3">
+      <div class="lp-card"><div class="lp-step"><b>3</b>Setup in progress</div>
+        <h2 class="rz">Plan the unloading</h2>
+        <p>Every van gets a bay, an arrival time and the helpers to unload, one van per bay, inside the load-in window. Stalls are ready by opening and nobody waits in the cold.</p></div>
+    </div>
+    <div class="lp-ch" data-ch="4">
+      <div class="lp-card"><div class="lp-step"><b>4</b>Setup in progress</div>
+        <h2 class="rz">Replan when it breaks</h2>
+        <p>A bay closes or a van runs late. Only the slots that can no longer happen are replanned, and nothing changes for vendors until you approve the new plan.</p></div>
+    </div>
+    <div class="lp-ch" data-ch="5">
+      <div class="lp-card"><div class="lp-step"><b>5</b>Open to public</div>
+        <h2 class="rz">Help during the event</h2>
+        <p>Each lane has its volunteers. When a vendor asks for help from their phone, you see who is free nearby and send them.</p></div>
+    </div>
+    <div class="lp-ch" data-ch="6">
+      <div class="lp-card"><div class="lp-step"><b>6</b>Open to public</div>
+        <h2 class="rz">Gates open</h2>
+        <p>Stalls lit, vans gone, lanes filling up. When the event closes, compare what you planned with what actually happened.</p></div>
+    </div>
+  </section>
+
+  <section style="position: relative; z-index: 4; background: #f1e3c6" id="walk">
+    <div class="lp-walk">
+      <div>
+        <h2 class="rz" style="margin: 0 0 14px; font-size: clamp(34px, 3.6vw, 50px); line-height: 1.06; color: #23356b">Show every vendor their stall before they load the van</h2>
+        <p style="margin: 0 0 26px; font-size: 18px; line-height: 1.6; color: #3a4a7c; max-width: 470px">Your vendors drop from the sky into a lane, check which stalls fit them, see how far they carry from the loading bay, then look out from behind the counter.</p>
+        <a class="lp-btn solid" href="app.html#/tour">Fly down to a stall</a>
+      </div>
+      <ol class="lp-steps">
+        <li><b>1</b><div><strong style="font-size: 18px">The whole ground</strong><div style="color: #4b5a88; margin-top: 2px; line-height: 1.5">Every zone, and which stalls are still open.</div></div></li>
+        <li><b>2</b><div><strong style="font-size: 18px">One lane up close</strong><div style="color: #4b5a88; margin-top: 2px; line-height: 1.5">Which stalls fit a vendor’s size, power and water needs.</div></div></li>
+        <li><b>3</b><div><strong style="font-size: 18px">A single stall</strong><div style="color: #4b5a88; margin-top: 2px; line-height: 1.5">Size, power, water, walk from the gate, carry from the bay.</div></div></li>
+        <li><b>4</b><div><strong style="font-size: 18px">Behind the counter</strong><div style="color: #4b5a88; margin-top: 2px; line-height: 1.5">The view their customers will see them from.</div></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <footer class="lp-foot">
+    <canvas class="lp-dots" ref="{{ setDots }}" aria-hidden="true"></canvas>
+    <div class="lp-foot-in">
+      <p class="lp-big rz">Your next event opens on time.</p>
+      <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 44px">
+        <a class="lp-pill line" href="app.html#/tour">Fly over the ground</a>
+        <a class="lp-pill muted" href="https://github.com/vatsaljain568/StallFlow">Read the code</a>
+      </div>
+      <div class="lp-links">
+        <nav aria-label="Footer">
+          <a href="#top" class="rz" aria-label="StallFlow, back to top" style="font-size: 24px; color: #f8eedb; padding-left: 0">StallFlow</a>
+          <a href="#how">How it works</a>
+          <a href="#walk">The ground</a>
+          <a href="app.html#/signin">Organiser sign in</a>
+          <a href="https://github.com/vatsaljain568/StallFlow">GitHub</a>
+        </nav>
+        <a href="https://github.com/vatsaljain568/StallFlow" aria-label="StallFlow on GitHub" style="color: #d9cdb2; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 0 0-3.32 20.46c.52.1.72-.23.72-.5v-1.8c-2.92.64-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.54-1.17-1.54-.95-.65.08-.64.08-.64 1.06.08 1.61 1.09 1.61 1.09.94 1.6 2.46 1.14 3.06.87.1-.68.37-1.14.66-1.4-2.33-.27-4.78-1.17-4.78-5.2 0-1.15.41-2.09 1.08-2.82-.1-.27-.47-1.34.11-2.79 0 0 .88-.28 2.89 1.08a10 10 0 0 1 5.26 0c2-1.36 2.88-1.08 2.88-1.08.58 1.45.21 2.52.11 2.79.67.73 1.08 1.67 1.08 2.82 0 4.04-2.46 4.93-4.8 5.19.38.33.71.97.71 1.96v2.9c0 .28.19.61.73.5A10.5 10.5 0 0 0 12 1.5z"></path></svg>
+        </a>
+      </div>
+      <div class="lp-legal">
+        <span>Event-operations software for organisers. Built by Team Cold Start for AWS Winter Hacks 2026.</span>
+        <span>All people, vendors and events shown are fictional.</span>
+      </div>
+    </div>
+  </footer>
+</div>
+</template><script>
+class DCLogic{constructor(p){this.props=p||{};this.state={}}setState(s){const prev={...this.state};Object.assign(this.state,s);render();this.componentDidUpdate&&this.componentDidUpdate(this.props,prev)}}
+
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ch: 0 };
+    this.setStory = (el) => { this.storyEl = el; };
+    this.setFill = (el) => { this.fillEl = el; };
+    this.setTruck = (el) => { this.truckEl = el; };
+    this.setScene = (el) => { if (el && el !== this.sceneEl) { this.sceneEl = el; this.start(); } };
+    this.setDots = (el) => { if (el && el !== this.dotsEl) { this.dotsEl = el; this.dotMap = null; } };
+    this.autoP = 0; this.jumpTo = null;
+  }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.raf); }
+
+  start() {
+    if (this.running || !this.sceneEl) return;
+    this.running = true;
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.world = this.makeWorld();
+    let last = performance.now();
+    const loop = (now) => {
+      if (this.dead) return;
+      this.raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const raw = this.progress(dt);
+      if (this.ps == null || this.auto || this.mq.matches) this.ps = raw; else this.ps += (raw - this.ps) * (1 - Math.exp(-dt * 2.6));
+      const p = this.ps;
+      const ch = Math.min(6, Math.floor(p + 0.0001));
+      if (ch !== this.state.ch) this.setState({ ch });
+      this.drawScene(p, now / 1000);
+      this.moveTruck(p);
+      if (this.dotsEl && (this.frameN = (this.frameN || 0) + 1) % 2 === 0) this.drawDots(now / 1000);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  /* where the reader is in the story: from scroll, or a slow loop when the page can't scroll (the canvas preview) */
+  progress(dt) {
+    const el = this.storyEl; if (!el) return 0;
+    const r = el.getBoundingClientRect(), vh = window.innerHeight;
+    const blocks = el.querySelectorAll('[data-ch]');
+    if (vh >= r.height - 10 || !blocks.length) {
+      this.auto = true;
+      if (this.jumpTo != null) { this.autoP = this.jumpTo; this.jumpTo = null; }
+      else if (!this.mq.matches) this.autoP = (this.autoP + dt * 0.15) % 7.5;
+      else this.autoP = 6.9;
+      return Math.min(6.999, this.autoP);
+    }
+    this.auto = false;
+    const mid = vh * 0.5; let p = 0;
+    blocks.forEach((b, i) => { const q = b.getBoundingClientRect(); const t = (mid - q.top) / q.height; if (t >= 0) p = Math.min(6.999, i + Math.min(1, t)); });
+    return p;
+  }
+
+  moveTruck(p) {
+    if (!this.truckEl || !this.fillEl) return;
+    const w = this.truckEl.parentElement.clientWidth, col = w / 6;
+    const stage = p < 2 ? 0 : p < 3 ? 1 + (p - 2) : p < 5 ? 3 : 4;
+    const x = stage * col;
+    this.truckX = this.truckX == null ? x : this.truckX + (x - this.truckX) * (this.mq.matches ? 1 : 0.1);
+    this.truckEl.style.transform = 'translate(' + (this.truckX - 6).toFixed(1) + 'px,0)';
+    this.fillEl.style.width = Math.max(0, this.truckX + 4) + 'px';
+    const moving = Math.abs(x - this.truckX) > 0.5 && !this.mq.matches;
+    const bob = moving ? (Math.floor(this.truckX / 6) % 2) * 3 : 0;
+    this.truckEl.querySelector('svg').style.transform = 'translate(0,' + (-bob) + 'px)';
+  }
+
+  makeWorld() {
+    const stalls = [];
+    const add = (code, zone, x, z, face) => stalls.push({ code, zone, x, z, face });
+    for (let i = 0; i < 9; i++) add('W' + (i + 1), 'W', 5 + i * 4, 2.5, 'S');
+    for (let i = 0; i < 6; i++) add('S' + (i + 1), 'S', 8 + i * 4, 9, 'N');
+    for (let i = 0; i < 5; i++) add('L' + (i + 1), 'L', 10 + i * 4, 12.5, 'S');
+    [5, 9, 13, 17, 28, 32, 36, 40].forEach((x, i) => add('C' + (i + 1), 'C', x, 25, 'N'));
+    [8, 11.5, 15, 18.5].forEach((z, i) => add('C' + (i + 9), 'C', 34, z, 'E'));
+    const byCode = {}; stalls.forEach((s) => (byCode[s.code] = s));
+    stalls.forEach((s) => (s.front = s.face === 'N' ? [s.x + 1.5, s.z - 0.9] : s.face === 'S' ? [s.x + 1.5, s.z + 3.9] : [s.x + 3.9, s.z + 1.5]));
+    let sd = 21; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    stalls.forEach((s) => (s.goods = Array.from({ length: 7 }, () => ['#f2c14e', '#c8423b', '#2d6a4f', '#f8eedb', '#3c5aa6', '#b5487a', '#e8792b'][(rnd() * 7) | 0])));
+    /* the demo's 14 vendors and their stalls */
+    const vendors = [
+      ['Kesar Chai Corner', 'L3'], ['Momos', 'S2'], ['Pottery', 'C3'], ['Hill Station Readers', 'C7'], ['Quilts', 'W5'], ['Shawls', 'W2'], ['Pickles', 'S5'],
+      ['Wooden toys', 'C10'], ['Lanterns', 'L1'], ['Honey', 'S4'], ['Candles', 'W8'], ['Brass lamps', 'C1'], ['Jaggery sweets', 'L5'], ['Spice blends', 'S1']
+    ].map(([name, code], i) => ({ name, code, order: i / 14 }));
+    vendors.forEach((v) => (byCode[v.code].vendor = v));
+    const trees = [];
+    for (let i = 0; i < 170; i++) {
+      const x = -30 + rnd() * 110, z = -26 + rnd() * 86;
+      if (x > -11 && x < 52 && z > -10 && z < 40) continue;
+      trees.push({ x, z, r: 1 + rnd() * 1.5 });
+    }
+    const flakes = Array.from({ length: 140 }, () => ({ x: rnd(), y: rnd(), r: 0.7 + rnd() * 1.5, v: 0.25 + rnd() * 0.5, ph: rnd() * 6 }));
+    const bays = { B1: [0.6, 15, 3.6, 20], B2: [42, 0.6, 47, 3.6], B3: [0.6, 8, 3.6, 12] };
+    const west = (z) => ({ pin: [[-6, 62], [-6, z], [2.1, z]], pout: [[2.1, z], [-6, z], [-6, -34]] });
+    const north = { pin: [[74, -6], [44.5, -6], [44.5, 2.1]], pout: [[44.5, 2.1], [44.5, -6], [-34, -6]] };
+    const van = (ch, bay, name, park, col) => Object.assign({ ch, bay, name, park, col }, bay === 'B2' ? north : west(bay === 'B1' ? 17.5 : 10));
+    const vans = [
+      van(3, 'B1', 'Kesar Chai Corner', [0.1, 0.27], '#c8423b'), van(3, 'B1', 'Quilts', [0.55, 0.72], '#3c5aa6'),
+      van(3, 'B3', 'Pottery', [0.2, 0.37], '#2d6a4f'), van(3, 'B3', 'Hill Station Readers', [0.62, 0.79], '#f8eedb'),
+      van(3, 'B2', 'Momos', [0.14, 0.32], '#f2c14e'), van(3, 'B2', 'Shawls', [0.5, 0.68], '#b5487a'),
+      van(4, 'B1', 'Pickles', [0.08, 0.24], '#e8792b'), van(4, 'B1', 'Honey', [0.44, 0.6], '#f2c14e'), van(4, 'B3', 'Wooden toys', [0.26, 0.42], '#2d6a4f'),
+      Object.assign(van(4, 'B3', 'Lanterns', [0.64, 0.82], '#3c5aa6'), { moved: true, planned: [0.34, 0.52], pin: [[74, -6], [44.5, -6], [-6, -6], [-6, 10], [2.1, 10]] })
+    ];
+    vans.forEach((v) => (v.stall = vendors.find((x) => x.name === v.name).code));
+    const zones = [
+      { id: 'W', name: 'Woollens row', rects: [[4, 1.6, 41, 6.4]], col: '#3c5aa6' },
+      { id: 'S', name: 'Spice lane', rects: [[7, 8, 32, 12.2]], col: '#c8423b' },
+      { id: 'L', name: 'Lantern court', rects: [[9, 12.3, 30, 16.4]], col: '#a8740a' },
+      { id: 'C', name: 'Craft bazaar', rects: [[4, 24, 44, 28.8], [33, 7.2, 38.8, 22.4]], col: '#2d6a4f' }
+    ];
+    return { stalls, byCode, vendors, trees, flakes, bays, vans, zones };
+  }
+
+  drawScene(p, time) {
+    const cv = this.sceneEl, W0 = cv.clientWidth, H0 = cv.clientHeight; if (!W0 || !H0) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H0 * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H0 * dpr); }
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const wd = this.world, still = this.mq.matches, T = still ? 0 : time;
+    const cl = (v) => Math.max(0, Math.min(1, v)), sm = (a, b, v) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const q = (n) => cl(p - n);
+    const narrow = W0 <= 860;
+    const cams = [[24, 19, 0.86], [24, 17, 1], [23, 16, 1.04], [14, 11, 1.18], [28, 5, 1.1], [23, 16, 1.06], [24, 19, 1.06]];
+    const i0 = Math.min(6, Math.floor(p)), i1 = Math.min(6, i0 + 1), u = sm(0.25, 1, p - i0);
+    const cam = cams[i0].map((v, k) => v + (cams[i1][k] - v) * u);
+    const K = 0.7, Hf = 0.6;
+    const fit = Math.min((narrow ? W0 * 0.98 : W0 * 0.56) / 54, (narrow ? H0 * 0.5 : H0 * 0.86) / (42 * K));
+    const S = fit * cam[2], fx = narrow ? W0 / 2 : W0 * 0.64, fy = narrow ? H0 * 0.3 : H0 * 0.52;
+    const X = (x) => fx + (x - cam[0]) * S, Y = (z, y) => fy + (z - cam[1]) * S * K - (y || 0) * S * Hf;
+    const rect = (x0, z0, x1, z1, y, fill) => { c.fillStyle = fill; c.fillRect(X(x0), Y(z0, y), (x1 - x0) * S, (z1 - z0) * S * K); };
+    const face = (x0, x1, z, y0, y1, fill) => { c.fillStyle = fill; c.fillRect(X(x0), Y(z, y1), (x1 - x0) * S, (y1 - y0) * S * Hf); };
+    const font = (w, px, fam) => (c.font = w + ' ' + px + 'px ' + (fam || 'Figtree, sans-serif'));
+    const navy = '#23356b';
+    /* time of day: daylight to lay out the ground, late afternoon for setup, dusk and night once the mela opens */
+    const dusk = sm(1.8, 6.2, p), night = sm(5.2, 6.95, p);
+
+    c.fillStyle = '#c9ab72'; c.fillRect(0, 0, W0, H0);
+    if (!this.dotTex) { const t = document.createElement('canvas'); t.width = t.height = 8; const tc = t.getContext('2d'); tc.fillStyle = 'rgba(90,60,20,.16)'; tc.beginPath(); tc.arc(2, 2, 1, 0, 7); tc.arc(6, 6, 1, 0, 7); tc.fill(); this.dotTex = c.createPattern(t, 'repeat'); }
+    c.fillStyle = this.dotTex; c.fillRect(0, 0, W0, H0);
+    rect(-8.6, -70, -3.4, 90, 0, '#8a7353'); rect(-70, -8.6, 130, -3.4, 0, '#8a7353');
+    c.strokeStyle = 'rgba(248,238,219,.6)'; c.setLineDash([S * 1.4, S * 1.2]); c.lineWidth = Math.max(1, S * 0.12);
+    c.beginPath(); c.moveTo(X(-6), Y(-70)); c.lineTo(X(-6), Y(90)); c.moveTo(X(-70), Y(-6)); c.lineTo(X(130), Y(-6)); c.stroke(); c.setLineDash([]);
+    rect(-3.4, 15, 0.6, 20, 0, '#8a7353'); rect(-3.4, 8, 0.6, 12, 0, '#8a7353'); rect(42, -3.4, 47, 0.6, 0, '#8a7353');
+    rect(0, 0, 48, 36, 0, '#e6cf9c'); c.fillStyle = this.dotTex; c.fillRect(X(0), Y(0), 48 * S, 36 * S * K);
+    const gridA = 1 - sm(0.25, 0.75, q(1)) * 0.85;
+    if (gridA > 0.05) {
+      c.strokeStyle = 'rgba(35,53,107,' + (0.16 * gridA) + ')'; c.lineWidth = 1; c.beginPath();
+      for (let i = 0; i <= 48; i += 4) { c.moveTo(X(i), Y(0)); c.lineTo(X(i), Y(36)); } for (let j = 0; j <= 36; j += 4) { c.moveTo(X(0), Y(j)); c.lineTo(X(48), Y(j)); } c.stroke();
+      c.globalAlpha = gridA; font('600', Math.max(13, S * 0.8)); c.fillStyle = navy; c.textAlign = 'center';
+      c.fillText('48 m', X(24), Y(0) - 14); c.save(); c.translate(X(48) + 22, Y(18)); c.rotate(Math.PI / 2); c.fillText('36 m', 0, 0); c.restore();
+      font('800', Math.max(16, S * 1.3), 'Bricolage Grotesque, sans-serif'); c.globalAlpha = gridA * 0.7; c.fillText('Old Polo Ground', X(24), Y(18)); c.globalAlpha = 1;
+    }
+    const za = sm(0, 0.2, q(5)) * (1 - 0.7 * sm(0.1, 0.6, q(6)));
+    if (za > 0.01) for (const z of wd.zones) {
+      for (const [x0, z0, x1, z1] of z.rects) { c.globalAlpha = za * 0.18; rect(x0, z0, x1, z1, 0, z.col); c.globalAlpha = za; c.strokeStyle = z.col; c.setLineDash([6, 4]); c.lineWidth = 2; c.strokeRect(X(x0), Y(z0), (x1 - x0) * S, (z1 - z0) * S * K); c.setLineDash([]); }
+      const [x0, z0] = z.rects[0]; font('700', Math.max(12, S * 0.62)); c.textAlign = 'left'; c.fillStyle = z.col; c.globalAlpha = za; c.fillText(z.name, X(x0) + 4, Y(z0) - 6); c.globalAlpha = 1;
+    }
+
+    const items = [];
+    const N = wd.stalls.length;
+    const built = (st) => { const k = 0.06 + 0.5 * (wd.stalls.indexOf(st) / N); return { outline: sm(k - 0.05, k, q(1)), rise: sm(k + 0.3, k + 0.4, q(1)) }; };
+    const allocOf = (st) => (st.vendor ? sm(0.26 + 0.62 * st.vendor.order, 0.31 + 0.62 * st.vendor.order, q(2)) : 0);
+    const lights = sm(0.6, 1, q(1)) * (0.3 + 0.7 * Math.max(dusk * 0.6, sm(5.6, 6.6, p)));
+    const awnings = { W: ['#3c5aa6', '#f8eedb'], S: ['#c8423b', '#f8eedb'], L: ['#f2b33d', '#f8eedb'], C: ['#2d6a4f', '#f8eedb'] };
+    const mix = (a, b, t) => { const pa = [1, 3, 5].map((k) => parseInt(a.slice(k, k + 2), 16)), pb = [1, 3, 5].map((k) => parseInt(b.slice(k, k + 2), 16)); return 'rgb(' + pa.map((v, k) => Math.round(v + (pb[k] - v) * t)).join(',') + ')'; };
+    for (const st of wd.stalls) items.push({ z: st.z + 3, draw: () => {
+      const b = built(st); if (b.outline <= 0) return;
+      const { x, z } = st;
+      if (b.rise < 0.02) { c.strokeStyle = 'rgba(35,53,107,' + (0.9 * b.outline) + ')'; c.setLineDash([5, 3]); c.lineWidth = 1.6; c.strokeRect(X(x), Y(z), 3 * S, 3 * S * K); c.setLineDash([]); return; }
+      const h = 2.6 * b.rise, al = allocOf(st), aw = awnings[st.zone];
+      const c1 = mix('#cdb489', aw[0], al), c2 = mix('#efe2c2', aw[1], al);
+      rect(x - 0.2, z + 0.4, x + 3.5, z + 3.6, 0, 'rgba(70,45,15,.28)');
+      face(x + 0.1, x + 2.9, z + 3, 0, h * 0.9, '#3b2a2a');
+      const lit = lights * (al > 0.5 ? 1 : 0.25);
+      if (lit > 0) { c.fillStyle = 'rgba(255,196,110,' + (0.6 * lit) + ')'; c.fillRect(X(x + 0.2), Y(z + 3, h * 0.85), 2.6 * S, h * 0.5 * S * Hf); }
+      face(x + 0.1, x + 2.9, z + 3, 0, Math.min(h, 1), '#8c5a3a');
+      if (al > 0.5) st.goods.forEach((g, k) => { c.fillStyle = g; c.fillRect(X(x + 0.35 + k * 0.36), Y(z + 3, 1.28), S * 0.22, S * 0.24); });
+      rect(x - 0.15, z - 0.15, x + 3.15, z + 3.15, h, c2);
+      c.fillStyle = c1;
+      if (st.face === 'E') for (let k = 0; k < 8; k += 2) c.fillRect(X(x - 0.15), Y(z - 0.15 + k * 0.41, h), 3.3 * S, 0.41 * S * K);
+      else for (let k = 0; k < 8; k += 2) c.fillRect(X(x - 0.15 + k * 0.41), Y(z - 0.15, h), 0.41 * S, 3.3 * S * K);
+      c.strokeStyle = 'rgba(35,53,107,.55)'; c.lineWidth = 1; c.strokeRect(X(x - 0.15), Y(z - 0.15, h), 3.3 * S, 3.3 * S * K);
+      for (let k = 0; k < 8; k++) { const xa = X(x - 0.15 + k * 0.41), xb = xa + 0.41 * S, yb = Y(z + 3.15, h); c.fillStyle = k % 2 ? c2 : c1; c.beginPath(); c.moveTo(xa, yb); c.lineTo(xb, yb); c.lineTo((xa + xb) / 2, yb + S * 0.3); c.fill(); }
+      if (lights > 0.02) for (let k = 0; k <= 8; k++) { const a = lights * (0.6 + 0.4 * Math.sin(T * 3 + k + x)); c.fillStyle = 'rgba(255,214,140,' + a + ')'; c.beginPath(); c.arc(X(x - 0.1 + k * 0.4), Y(z + 3.2, h - 0.15), Math.max(1, S * 0.07), 0, 7); c.fill(); }
+      if (p >= 1.5 && p < 3) { const r = Math.max(9, S * 0.55); font('700', r); c.textAlign = 'center'; c.fillStyle = navy; c.fillRect(X(x + 1.5) - r * 1.2, Y(z + 1.5, h) - r * 0.75, r * 2.4, r * 1.35); c.fillStyle = '#f8eedb'; c.fillText(st.code, X(x + 1.5), Y(z + 1.5, h) + r * 0.32); }
+    } });
+    const bayA = sm(0.5, 0.7, q(1));
+    const closed = sm(0.12, 0.2, q(4)) * (1 - sm(0, 0.3, q(5)));
+    for (const [code, [x0, z0, x1, z1]] of Object.entries(wd.bays)) items.push({ z: z0, draw: () => {
+      if (bayA <= 0) return; c.globalAlpha = bayA;
+      rect(x0, z0, x1, z1, 0.01, '#b8955e'); c.strokeStyle = navy; c.lineWidth = 2; c.strokeRect(X(x0), Y(z0), (x1 - x0) * S, (z1 - z0) * S * K);
+      c.fillStyle = '#f2c14e'; const vert = (x1 - x0) < (z1 - z0);
+      for (let k = 0; k < 4; k++) { if (vert) c.fillRect(X(x0) + 2, Y(z0 + (k + 0.5) * (z1 - z0) / 4) - 1.5, (x1 - x0) * S - 4, 3); else c.fillRect(X(x0 + (k + 0.5) * (x1 - x0) / 4) - 1.5, Y(z0) + 2, 3, (z1 - z0) * S * K - 4); }
+      font('700', Math.max(12, S * 0.62)); c.fillStyle = navy; c.textAlign = 'center';
+      if (vert) c.fillText(code, X(x0) - S * 1.1, Y((z0 + z1) / 2) + 4); else c.fillText(code, X((x0 + x1) / 2), Y(z1) + S * 0.95);
+      if (code === 'B2' && closed > 0) {
+        c.globalAlpha = bayA * closed; c.save(); c.beginPath(); c.rect(X(x0), Y(z0), (x1 - x0) * S, (z1 - z0) * S * K); c.clip(); c.strokeStyle = '#c8423b'; c.lineWidth = 3;
+        for (let k = -20; k < 20; k++) { c.beginPath(); c.moveTo(X(x0) + k * 10, Y(z0)); c.lineTo(X(x0) + k * 10 + 40, Y(z1)); c.stroke(); } c.restore();
+        this.chip(c, X(x0) - 92, Y((z0 + z1) / 2) + 30, 'Bay B2 closed', '#c8423b', closed);
+      }
+      c.globalAlpha = 1;
+    } });
+    const post = '#5a3e2b';
+    items.push({ z: -0.1, draw: () => { for (let x = 0; x <= 48; x += 2) if (x < 42) face(x - 0.07, x + 0.07, 0, 0, 1.1, post); c.fillStyle = post; c.fillRect(X(0), Y(0, 1), 42 * S, 2); } });
+    items.push({ z: 36, draw: () => {
+      for (let x = 0; x <= 48; x += 2) if (x < 21 || x > 27) face(x - 0.07, x + 0.07, 36, 0, 1.1, post);
+      c.fillStyle = post; c.fillRect(X(0), Y(36, 1), 21 * S, 2); c.fillRect(X(27), Y(36, 1), 21 * S, 2);
+      face(20.4, 21.2, 36, 0, 4.3, '#c8423b'); face(26.8, 27.6, 36, 0, 4.3, '#c8423b'); face(19.6, 28.4, 36.01, 3.3, 4.6, navy);
+      let tsz = Math.max(9, S * 0.62); font('800', tsz, 'Bricolage Grotesque, sans-serif'); c.textAlign = 'center'; c.fillStyle = '#f8eedb';
+      const txt = 'Lanternfield Winter Fair', mw = 8.2 * S, tw = c.measureText(txt).width; if (tw > mw) { tsz = tsz * mw / tw; font('800', tsz, 'Bricolage Grotesque, sans-serif'); }
+      c.fillText(txt, X(24), Y(36, 3.95) + tsz * 0.35);
+    } });
+    for (const sx of [0, 48]) items.push({ z: 18, draw: () => { for (let z = 0; z <= 36; z += 2) if (!(sx === 0 && ((z > 7 && z < 13) || (z > 14 && z < 21)))) face(sx - 0.07, sx + 0.07, z, 0, 1.1, post); } });
+    const venueA = sm(0.55, 0.85, q(1));
+    items.push({ z: 22, draw: () => { if (venueA <= 0) return; c.globalAlpha = venueA; rect(41, 8, 47, 22, 0.01, '#b88a5c'); c.strokeStyle = navy; c.lineWidth = 1.5; c.strokeRect(X(41), Y(8), 6 * S, 14 * S * K);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const x = 42.2 + i * 3, z = 9.4 + j * 3.2; rect(x, z, x + 1.3, z + 1.3, 0.75, '#f8eedb'); face(x, x + 1.3, z + 1.3, 0, 0.75, '#8c5a3a'); }
+      font('700', Math.max(11, S * 0.55)); c.fillStyle = navy; c.textAlign = 'center'; c.fillText('Food court', X(44), Y(8) - 6); c.globalAlpha = 1; } });
+    items.push({ z: 34, draw: () => { if (venueA <= 0) return; c.globalAlpha = venueA; face(1, 6, 34, 0, 2.3, '#1d2b5e'); rect(1, 30, 6, 34, 2.3, '#3c5aa6'); font('700', Math.max(10, S * 0.48)); c.fillStyle = '#f8eedb'; c.textAlign = 'center'; c.fillText('Volunteer HQ', X(3.5), Y(32, 2.3) + 4); c.globalAlpha = 1; } });
+    const lamps = [[4.4, 7.6], [16, 7.6], [30, 7.6], [4.4, 19.8], [18, 19.8], [31, 19.8], [10, 31], [20, 31], [30, 31], [42, 31]];
+    for (const [x, z] of lamps) items.push({ z, draw: () => { if (venueA <= 0) return; face(x - 0.07, x + 0.07, z, 0, 3.6, post); c.fillStyle = 'rgba(255,200,120,' + (0.45 + 0.55 * lights) + ')'; c.fillRect(X(x) - S * 0.2, Y(z, 3.9), S * 0.4, S * 0.4); } });
+    for (const t of wd.trees) items.push({ z: t.z, draw: () => {
+      c.fillStyle = 'rgba(70,45,15,.25)'; c.beginPath(); c.ellipse(X(t.x + 0.5), Y(t.z + 0.4), t.r * S, t.r * S * K * 0.6, 0, 0, 7); c.fill();
+      for (let k = 0; k < 3; k++) { const rr = t.r * (1 - k * 0.28); c.fillStyle = k % 2 ? '#2f5a43' : '#234a37'; c.beginPath(); c.arc(X(t.x), Y(t.z, 0.9 + k * 1.1), rr * S, 0, 7); c.fill(); }
+    } });
+    const along = (pts, f) => { const segs = []; let tot = 0; for (let k = 1; k < pts.length; k++) { const l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); segs.push(l); tot += l; } let d = cl(f) * tot; for (let k = 0; k < segs.length; k++) { if (d <= segs[k] || k === segs.length - 1) { const t = segs[k] ? Math.min(1, d / segs[k]) : 0, a = pts[k], b = pts[k + 1]; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, dx: b[0] - a[0], dz: b[1] - a[1] }; } d -= segs[k]; } };
+    const vanAt = (v) => {
+      if (Math.floor(p) !== v.ch) return null;
+      const t = q(v.ch), lead = v.moved ? 0.4 : 0.1, a = v.park[0] - lead, b = v.park[1], e = b + 0.09;
+      if (t < a || t > e) return null;
+      if (t < v.park[0]) {
+        if (v.moved) { const tt = t < 0.32 ? sm(a, 0.32, t) * 0.2 : t < 0.48 ? 0.2 : 0.2 + sm(0.48, v.park[0], t) * 0.8; return along(v.pin, tt); }
+        return along(v.pin, sm(a, v.park[0], t));
+      }
+      if (t <= b) return Object.assign(along(v.pin, 1), { parked: (t - v.park[0]) / (b - v.park[0]) });
+      return along(v.pout, sm(b, e, t));
+    };
+    for (const v of wd.vans) { const pos = vanAt(v); if (!pos) continue; items.push({ z: pos.z + 1, draw: () => {
+      const hor = Math.abs(pos.dx) > Math.abs(pos.dz), L = 4.4, Wd = 2;
+      const x0 = pos.x - (hor ? L / 2 : Wd / 2), x1 = pos.x + (hor ? L / 2 : Wd / 2), z0 = pos.z - (hor ? Wd / 2 : L / 2), z1 = pos.z + (hor ? Wd / 2 : L / 2);
+      rect(x0 + 0.3, z0 + 0.4, x1 + 0.4, z1 + 0.5, 0, 'rgba(50,30,10,.35)'); face(x0, x1, z1, 0.3, 2, '#d9cdb2'); rect(x0, z0, x1, z1, 2, v.col);
+      c.strokeStyle = navy; c.lineWidth = 1.2; c.strokeRect(X(x0), Y(z0, 2), (x1 - x0) * S, (z1 - z0) * S * K);
+      const cab = hor ? (pos.dx > 0 ? [x1 - 1.1, z0, x1, z1] : [x0, z0, x0 + 1.1, z1]) : (pos.dz > 0 ? [x0, z1 - 1.1, x1, z1] : [x0, z0, x1, z0 + 1.1]);
+      rect(cab[0], cab[1], cab[2], cab[3], 2.02, navy);
+      if (pos.parked != null) { const st = wd.byCode[v.stall], f = pos.parked, from = [pos.x + 2.2, pos.z];
+        c.strokeStyle = 'rgba(35,53,107,.6)'; c.setLineDash([3, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(from[0]), Y(from[1])); c.lineTo(X(st.front[0]), Y(st.front[1])); c.stroke(); c.setLineDash([]);
+        if (f < 0.85) for (let k = 0; k < 3; k++) { const ff = (f * 2.4 + k * 0.33) % 1, px = from[0] + (st.front[0] - from[0]) * ff, pz = from[1] + (st.front[1] - from[1]) * ff; rect(px - 0.32, pz - 0.32, px + 0.32, pz + 0.32, 0.6, '#c98a4a'); } }
+    } }); }
+    if (p >= 5) {
+      const t5 = q(5), hq = [3.5, 35];
+      const vols = [[12, 7.6], [30, 7.6], [16, 19.8], [28, 19.8], [39.6, 14], [22, 31]];
+      vols.forEach((dst, k) => {
+        const f = p >= 6 ? 1 : sm(0.08 + k * 0.04, 0.42 + k * 0.04, t5);
+        let x = hq[0] + (dst[0] - hq[0]) * f, z = hq[1] + (dst[1] - hq[1]) * f;
+        if (k === 3 && p < 6) { const g = sm(0.6, 0.8, t5), to = wd.byCode.L3.front; x += (to[0] + 0.8 - 28) * g; z += (to[1] + 0.6 - 19.8) * g; }
+        items.push({ z, draw: () => { const r = Math.max(7, S * 0.5); c.fillStyle = '#e8792b'; c.fillRect(X(x) - r, Y(z, 0.9) - r, 2 * r, 2 * r); c.strokeStyle = navy; c.lineWidth = 2; c.strokeRect(X(x) - r, Y(z, 0.9) - r, 2 * r, 2 * r); font('700', Math.max(9, r)); c.fillStyle = '#1a2857'; c.textAlign = 'center'; c.fillText('V', X(x), Y(z, 0.9) + r * 0.36); } });
+      });
+      if (p < 6) { const st = wd.byCode.L3, ping = sm(0.45, 0.5, t5) * (1 - sm(0.95, 1, t5)), done = sm(0.84, 0.88, t5);
+        if (ping > 0) items.push({ z: 60, draw: () => { const cx = X(st.front[0]), cy = Y(st.front[1]), r = T * 1.4 % 1; c.strokeStyle = done > 0.5 ? 'rgba(45,106,79,' + ping + ')' : 'rgba(200,66,59,' + (ping * (1 - r)) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, S * (0.6 + (done > 0.5 ? 0.4 : r * 2.2)), 0, 7); c.stroke();
+          this.chip(c, cx, cy + S * 3.4, done > 0.5 ? 'Kesar Chai Corner: resolved' : t5 > 0.6 ? 'Volunteer on the way to L3' : 'Kesar Chai Corner needs help with power', done > 0.5 ? '#2d6a4f' : '#c8423b', ping); } });
+      }
+    }
+    if (p >= 2 && p < 3) {
+      const t2 = q(2);
+      wd.vendors.forEach((v, k) => { const st = wd.byCode[v.code], ko = 0.14 + 0.62 * v.order, f = sm(ko, ko + 0.14, t2);
+        if (f >= 1) return;
+        const qx = 17 + (k % 7) * 2, qz = 38.5 + Math.floor(k / 7) * 1.8;
+        const x = qx + (st.front[0] - qx) * f, z = qz + (st.front[1] - qz) * f;
+        items.push({ z: z + 0.5, draw: () => { const r = Math.max(6, S * 0.45); c.fillStyle = '#f8eedb'; c.strokeStyle = navy; c.lineWidth = 2; c.fillRect(X(x) - r, Y(z, 0.8) - r, 2 * r, 2 * r); c.strokeRect(X(x) - r, Y(z, 0.8) - r, 2 * r, 2 * r); font('700', Math.max(9, r * 1.05)); c.fillStyle = navy; c.textAlign = 'center'; c.fillText(v.name[0], X(x), Y(z, 0.8) + r * 0.38); } });
+      });
+    }
+    items.sort((a, b) => a.z - b.z); for (const it of items) it.draw();
+
+    if (dusk > 0.01) { c.fillStyle = 'rgba(232,121,43,' + (0.14 * dusk * (1 - night)) + ')'; c.fillRect(0, 0, W0, H0); }
+    const dark = 0.28 * sm(3.2, 6.2, p) + 0.34 * night;
+    if (dark > 0.01) { c.globalCompositeOperation = 'multiply'; c.fillStyle = mix('#ffffff', '#24367f', Math.min(1, dark / 0.5)); c.fillRect(0, 0, W0, H0); c.globalCompositeOperation = 'source-over'; }
+    if (lights > 0.05) {
+      c.globalCompositeOperation = 'lighter';
+      const pool = (x, z, r, a) => { const gx = X(x), gy = Y(z), g = c.createRadialGradient(gx, gy, 0, gx, gy, r * S); g.addColorStop(0, 'rgba(255,160,70,' + a + ')'); g.addColorStop(1, 'rgba(255,160,70,0)'); c.fillStyle = g; c.fillRect(gx - r * S, gy - r * S, 2 * r * S, 2 * r * S); };
+      const lk = lights * (0.35 + 0.9 * (dark / 0.62));
+      for (const [x, z] of lamps) pool(x, z, 4.6, 0.22 * lk);
+      for (const st of wd.stalls) if (allocOf(st) > 0.5) pool(st.front[0], st.front[1], 3.4, 0.24 * lk);
+      for (let j = 0; j < 4; j++) pool(44, 10 + j * 3.2, 3.4, 0.24 * lk);
+      pool(24, 37, 5, 0.34 * lk);
+      c.globalCompositeOperation = 'source-over';
+    }
+    if (night > 0.05 || dusk > 0.5) { c.fillStyle = 'rgba(248,238,219,' + (0.55 * Math.max(night, dusk - 0.5)) + ')'; for (const f of wd.flakes) { const y = ((f.y + (still ? 0 : time * f.v * 0.06)) % 1) * H0, x = (f.x * W0 + Math.sin(time * 0.5 + f.ph) * 12) % W0; c.fillRect(x, y, f.r * 1.5, f.r * 1.5); } }
+    const gA = sm(0.02, 0.1, q(3)) * (1 - sm(0, 0.1, q(5)));
+    if (gA > 0.01) this.gantt(c, p, gA, W0, H0, narrow);
+    if (!narrow) this.counters(c, p, W0, H0);
+    const chips = [];
+    if (p >= 1 && p < 2) chips.push([sm(0.86, 0.93, q(1)), 'Venue published. No issues.']);
+    if (p >= 2 && p < 3) chips.push([sm(0.84, 0.9, q(2)), '14 vendors matched to stalls that fit']);
+    if (p >= 4 && p < 5) chips.push([sm(0.5, 0.56, q(4)) * (1 - sm(0.7, 0.74, q(4))), 'New plan ready. Waiting for your approval.'], [sm(0.74, 0.78, q(4)), 'Version 2 published. Lanterns told.']);
+    if (p >= 6) chips.push([sm(0.3, 0.45, q(6)), 'Gates open at 4:00 pm']);
+    const chipX = narrow ? W0 / 2 : (p >= 3 && p < 5 ? W0 * 0.46 : W0 * 0.64);
+    for (const [a, txt] of chips) if (a > 0) this.chip(c, chipX, narrow ? 96 : 104, txt, '#e8792b', a);
+  }
+
+  chip(c, x, y, text, col, a) {
+    c.save(); c.globalAlpha = a; c.font = '600 15px Figtree, sans-serif'; const w = c.measureText(text).width + 40, h = 36;
+    c.fillStyle = col; c.fillRect(x - w / 2 + 5, y - h / 2 + 5, w, h);
+    c.fillStyle = '#f8eedb'; c.fillRect(x - w / 2, y - h / 2, w, h); c.strokeStyle = '#23356b'; c.lineWidth = 2; c.strokeRect(x - w / 2, y - h / 2, w, h);
+    c.fillStyle = col; c.fillRect(x - w / 2 + 13, y - 4, 8, 8);
+    c.fillStyle = '#23356b'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, x - w / 2 + 28, y + 1); c.restore();
+  }
+
+  /* dot-matrix counters, in the same lettering as the demo's countdown */
+  counters(c, p, W0, H0) {
+    if (p < 1.05) return;
+    const cl = (v) => Math.max(0, Math.min(1, v));
+    const vansDone = this.world.vans.filter((v) => p >= 5 || p > v.ch + v.park[1]).length;
+    const rows = [
+      [Math.round(32 * cl((p - 1.1) / 0.55)), 'stalls placed'],
+      [Math.round(14 * cl((p - 2.15) / 0.75)), 'vendors matched'],
+      [vansDone, 'vans unloaded'],
+      [Math.round(6 * cl((p - 5.1) / 0.45)), 'volunteers on duty']
+    ];
+    const glyph = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
+    const bw = 210, bh = 58, x0 = W0 - bw * 2 - 44, y0 = H0 - bh * 2 - 30;
+    c.save();
+    rows.forEach(([n, label], i) => {
+      const bx = x0 + (i % 2) * (bw + 12), by = y0 + Math.floor(i / 2) * (bh + 10);
+      c.fillStyle = '#1a2857'; c.fillRect(bx, by, bw, bh);
+      [...String(n).padStart(2, '0')].forEach((d, k) => { const g = glyph[+d]; for (let j = 0; j < 15; j++) { const cx = bx + 14 + k * 21 + (j % 3) * 5, cy = by + 15 + Math.floor(j / 3) * 7; c.fillStyle = g[j] === '1' ? '#f8eedb' : 'rgba(248,238,219,.13)'; c.beginPath(); c.arc(cx, cy, 2, 0, 7); c.fill(); } });
+      c.fillStyle = '#f2c14e'; c.font = '600 14px Figtree, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(label, bx + 64, by + bh / 2 + 1);
+    });
+    c.restore();
+  }
+
+  gantt(c, p, a, W0, H0, narrow) {
+    const cl = (v) => Math.max(0, Math.min(1, v)), sm = (aa, b, v) => { const t = cl((v - aa) / (b - aa)); return t * t * (3 - 2 * t); };
+    const w = narrow ? Math.min(W0 - 24, 380) : 420, x = narrow ? (W0 - w) / 2 : W0 - w - 40, y = narrow ? H0 * 0.52 : 88, h = 200;
+    c.save(); c.globalAlpha = a;
+    c.fillStyle = '#e8792b'; c.fillRect(x + 7, y + 7, w, h); c.fillStyle = '#f8eedb'; c.fillRect(x, y, w, h); c.strokeStyle = '#23356b'; c.lineWidth = 2; c.strokeRect(x, y, w, h);
+    const ch4 = p >= 4, t = cl(p - (ch4 ? 4 : 3)), start = ch4 ? 9 : 7;
+    c.fillStyle = '#23356b'; c.font = '800 20px Bricolage Grotesque, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillText('Unloading plan', x + 18, y + 33);
+    c.font = '600 13px Figtree, sans-serif'; c.fillStyle = '#4b5a88'; c.textAlign = 'right';
+    c.fillText(ch4 ? (t < 0.5 ? 'Version 1, published' : t < 0.74 ? 'Version 2, proposed' : 'Version 2, published') : 'Version 1, published', x + w - 18, y + 31);
+    const gx = x + 50, gw = w - 68, row = (r) => y + 48 + r * 38;
+    c.font = '500 13px Figtree, sans-serif';
+    for (let k = 0; k <= 2; k++) { const xx = gx + (k / 2) * gw; c.fillStyle = '#4b5a88'; c.textAlign = k === 0 ? 'left' : k === 2 ? 'right' : 'center'; c.fillText((start + k) + ':00 am', xx, y + h - 12); }
+    ['B1', 'B2', 'B3'].forEach((b, r) => { c.fillStyle = '#23356b'; c.textAlign = 'left'; c.font = '700 14px Figtree, sans-serif'; c.fillText(b, x + 18, row(r) + 21); c.strokeStyle = 'rgba(35,53,107,.5)'; c.lineWidth = 1; c.strokeRect(gx, row(r) + 3, gw, 28); });
+    if (ch4) { const cA = sm(0.12, 0.2, t); c.fillStyle = 'rgba(200,66,59,' + (0.25 * cA) + ')'; c.fillRect(gx + 0.16 * gw, row(1) + 4, 0.84 * gw - 1, 26); if (cA > 0.5) { c.fillStyle = '#c8423b'; c.font = '700 12px Figtree, sans-serif'; c.textAlign = 'right'; c.fillText('Closed', gx + gw - 6, row(1) + 21); } }
+    const rowOf = { B1: 0, B2: 1, B3: 2 };
+    for (const v of this.world.vans) {
+      if (v.ch !== (ch4 ? 4 : 3)) continue;
+      let win = v.park, r = rowOf[v.bay];
+      if (v.moved) { const m = sm(0.5, 0.62, t); r = rowOf.B2 + (rowOf.B3 - rowOf.B2) * m; win = [v.planned[0] + (v.park[0] - v.planned[0]) * m, v.planned[1] + (v.park[1] - v.planned[1]) * m]; }
+      const done = t > win[1], bx = gx + win[0] * gw, bw = (win[1] - win[0]) * gw, by = y + 48 + r * 38 + 6;
+      c.globalAlpha = a * (done ? 0.5 : 1); c.fillStyle = v.moved && t > 0.5 ? '#e8792b' : '#f2b33d'; c.fillRect(bx, by, bw, 22);
+      c.fillStyle = '#23356b'; c.font = '700 11px Figtree, sans-serif'; c.textAlign = 'center';
+      let label = v.name; while (c.measureText(label).width > bw - 6 && label.length > 3) label = label.slice(0, -2) + '…';
+      c.fillText(label, bx + bw / 2, by + 15); c.globalAlpha = a;
+    }
+    const nx = gx + t * gw; c.fillStyle = '#c8423b'; c.fillRect(nx - 1, y + 46, 2, 118); c.fillRect(nx - 4, y + 43, 8, 6);
+    c.restore();
+  }
+
+  drawDots(time) {
+    const cv = this.dotsEl, W0 = cv.clientWidth, H0 = cv.clientHeight; if (!W0 || !H0) return;
+    const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H0 * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H0 * dpr); this.dotMap = null; }
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W0, H0);
+    const G = 14;
+    if (!this.dotMap) {
+      /* the mela's ground plan, drawn in dots behind the footer */
+      const S = Math.min(W0 * 0.92 / 48, H0 * 0.94 / 36), ox = (W0 - 48 * S) / 2, oy = (H0 - 36 * S) / 2, m = [];
+      const at = (x, z) => { for (const st of this.world.stalls) if (x >= st.x && x <= st.x + 3 && z >= st.z && z <= st.z + 3) return st.zone; if (x >= 41 && x <= 47 && z >= 8 && z <= 22) return 'F'; for (const b of Object.values(this.world.bays)) if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) return 'Y'; if (x < 0.4 || x > 47.6 || z < 0.4 || z > 35.6) return (x > -0.6 && x < 48.6 && z > -0.6 && z < 36.6) ? 'E' : null; return null; };
+      let s = 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let py = G / 2; py < H0; py += G) for (let px = G / 2; px < W0; px += G) m.push([px, py, at((px - ox) / S, (py - oy) / S), rnd() * 6.28, rnd()]);
+      this.dotMap = m;
+    }
+    const col = { W: [130, 160, 235], S: [232, 121, 43], L: [242, 193, 78], C: [120, 190, 150], F: [232, 121, 43], Y: [242, 193, 78], E: [241, 227, 198] };
+    const still = this.mq.matches;
+    for (const [x, y, k, ph, rr] of this.dotMap) {
+      if (!k) { if (rr < 0.05) { c.fillStyle = 'rgba(241,227,198,.12)'; c.fillRect(x - 1, y - 1, 2, 2); } continue; }
+      const tw = still ? 0.6 : 0.4 + 0.6 * Math.max(0, Math.sin(time * 0.8 + ph));
+      const [r1, g1, b1] = col[k], al = k === 'E' ? 0.2 : 0.14 + 0.3 * tw;
+      c.fillStyle = 'rgba(' + r1 + ',' + g1 + ',' + b1 + ',' + al + ')'; c.beginPath(); c.arc(x, y, k === 'E' ? 1.3 : 2.1, 0, 7); c.fill();
+    }
+  }
+
+  renderVals() {
+    const names = ['Draft', 'Onboarding', 'Allocation finalised', 'Setup in progress', 'Open to public', 'Closed'];
+    const ch = this.state.ch, cur = ch <= 1 ? 0 : ch === 2 ? 2 : ch <= 4 ? 3 : 4;
+    const target = [1, 2, 2, 3, 5];
+    return {
+      setStory: this.setStory, setScene: this.setScene, setDots: this.setDots, setFill: this.setFill, setTruck: this.setTruck,
+      showHint: ch === 0,
+      stations: names.map((n, i) => ({ name: n, isBtn: i < 5, isEnd: i === 5, cls: 'lp-station' + (i < cur && ch > 0 ? ' done' : ''), current: i === cur && ch > 0 ? 'step' : 'false',
+        go: () => {
+          const t = target[i], el = this.storyEl && this.storyEl.querySelector('[data-ch="' + t + '"]');
+          if (this.auto || !el) { this.jumpTo = t + 0.5; return; }
+          el.scrollIntoView({ behavior: this.mq && this.mq.matches ? 'auto' : 'smooth', block: 'center' });
+        } }))
+    };
+  }
+}
+
+
+const tpl=document.getElementById('tpl').content;const root=document.getElementById('root');const app=new Component({});window.app=app;
+const get=(s,p)=>p.split('.').reduce((o,k)=>o==null?o:o[k],s);
+const full=(v,s)=>{const m=v.match(/^\{\{\s*([\w.$]+)\s*\}\}$/);return m?get(s,m[1]):v.replace(/\{\{\s*([\w.$]+)\s*\}\}/g,(_,p)=>get(s,p))};
+function sync(parent,nodes){const cur=[...parent.childNodes];nodes.forEach((n,i)=>{const c=cur[i];if(!c)parent.appendChild(build(n));else if(c._k!==n.k){parent.replaceChild(build(n),c)}else patch(c,n)});while(parent.childNodes.length>nodes.length)parent.lastChild.remove()}
+function expand(t,s,out){for(const n of t.childNodes){if(n.nodeType===3){out.push({k:'#',text:n.textContent.replace(/\{\{\s*([\w.$]+)\s*\}\}/g,(_,p)=>get(s,p))});continue}if(n.nodeType!==1)continue;const tag=n.localName;
+if(tag==='sc-if'){if(full(n.getAttribute('value'),s))expand(n,s,out);continue}
+if(tag==='sc-for'){for(const it of full(n.getAttribute('list'),s))expand(n,{...s,[n.getAttribute('as')]:it},out);continue}
+const a={};for(const x of n.attributes)a[x.name]=full(x.value,s);const kids=[];expand(n,s,kids);out.push({k:tag,ns:n.namespaceURI,a,kids})}}
+function patch(el,n){if(n.k==='#'){if(el.textContent!==n.text)el.textContent=n.text;return}
+for(const[k,v]of Object.entries(n.a)){if(k==='ref'){v(el)}else if(k.startsWith('on')){const ev=k.slice(2).replace('keydown','keydown');el['on'+(ev==='change'?'input':ev)]=v}else if(k==='value'){el.value=v}else if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)}sync(el,n.kids)}
+function build(n){if(n.k==='#'){const t=document.createTextNode(n.text);t._k='#';return t}const el=document.createElementNS(n.ns,n.k);el._k=n.k;const{ref,...a}=n.a;patch(el,{k:n.k,a,kids:n.kids});if(ref)queueMicrotask(()=>ref(el));return el}
+function render(){const out=[];expand(tpl,app.renderVals(),out);sync(root,out)}
+render();
+</script>
