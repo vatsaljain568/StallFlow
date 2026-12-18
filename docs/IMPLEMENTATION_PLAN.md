@@ -134,7 +134,7 @@ After all eight P0 tasks are approved, implement P1 premium bidding locally in a
 
 ## P1 — Separately approved local enhancements
 
-Premium auction is the first P1 task: auction open/close, server-clock deadline, minimum bid and increment, eligibility, one leading bid per vendor, reservation confirmation/decline/expiry and standard fallback. Use simulated premium charges only, transaction locks and idempotency. Test concurrent bids, deadline violations and fallback. Other P1 enhancements are considered independently and require approval. Follow the same stop-and-review gate after each P1 task.
+Premium auction is the first P1 task (built locally; awaiting human review before merge): auction open/close, server-clock deadline, minimum bid and increment, eligibility, one leading bid per vendor, reservation confirmation/decline/expiry and standard fallback. Use simulated premium charges only, transaction locks and idempotency. Test concurrent bids, deadline violations and fallback. Other P1 enhancements are considered independently and require approval. Follow the same stop-and-review gate after each P1 task.
 
 ## AWS release gate (mandatory for P0 release; not a ninth local development task)
 

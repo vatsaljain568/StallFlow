@@ -116,15 +116,11 @@ def set_preference(
 ):
     event, vendor = own_vendor(session, principal, event_id, vendor_id, lock=True)
     require_stage(event, "DRAFT", "ONBOARDING")
+    from app.modules.auction import service as auction
+
+    current = auction.latest(session, event.id)
+    if current is not None and current.status == "OPEN":
+        if vendor.id in {row.vendor_id for row in auction.leaders(session, current.id).values()}:
+            raise ApiError(409, "ALREADY_LEADING", "You cannot switch while you are leading.")
     vendor.allocation_preference = body.preference
     return {"vendor_id": vendor.id, "preference": vendor.allocation_preference}
-
-
-@router.api_route("/auction", methods=["GET", "PUT"])
-@router.api_route("/auction/{action}", methods=["POST"])
-def auction_disabled(
-    event_id: uuid.UUID,
-    principal: Principal = Depends(current_principal),
-    session: Session = DbSession,
-):
-    raise ApiError(409, "FEATURE_DISABLED", "Premium bidding is not available yet.")

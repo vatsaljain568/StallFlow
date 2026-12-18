@@ -49,5 +49,6 @@ class StallAllocation(Base):
     source: Mapped[str]
     status: Mapped[str] = mapped_column(default="CONFIRMED")
     premium_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    bid_id: Mapped[uuid.UUID | None]
     created_at: Mapped[datetime] = created()
     released_at: Mapped[datetime | None]

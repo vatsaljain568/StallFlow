@@ -79,6 +79,12 @@ def save_draft(
 
 def publish(session: Session, event: Event, expected_draft_revision: int) -> VenueLayout:
     require_stage(event, *EDITABLE_STAGES)
+    from app.modules.auction import service as auction
+
+    if auction.locked(session, event.id):
+        raise ApiError(
+            409, "AUCTION_LOCKED", "The venue is locked while bidding or reservations are open."
+        )
     draft = layout_row(session, event.id, "DRAFT")
     published = layout_row(session, event.id, "PUBLISHED")
     latest = draft or published
