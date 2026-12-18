@@ -121,7 +121,8 @@ Element kinds: STALL, LOADING_BAY, ENTRANCE, EXIT, WAITING_AREA, FOOD_COURT, VOL
 | POST /events/{event_id}/vendors/{vendor_id}/cancel | O,V own | {reason}; CONFIRMED, ALLOCATED, SCHEDULED or WAITING only (a CALLED vendor is retracted first; an INVITED vendor declines); releases the stall; final |
 | POST /events/{event_id}/vendors/{vendor_id}/no-show | O | {reason}; ALLOCATED/SCHEDULED only; releases the stall |
 | POST /events/{event_id}/vendors/{vendor_id}/reinstate | O | {reason,stall_id?,expected_revision}; NO_SHOW only, returns to ALLOCATED; reuses the old stall if free, else stall_id is required and must be compatible and free (409 STALL_UNAVAILABLE) |
-| POST /events/{event_id}/vendors/import | O, P1 | Validated CSV multipart; preview/report or all-or-nothing commit |
+| POST /events/{event_id}/vendors/import | O, P1 | Multipart: `file` (UTF-8 CSV, up to 256 KiB and 500 rows) and `commit` (false = preview, true = create). A commit needs an Idempotency-Key and is all or nothing |
+| GET /events/{event_id}/vendors/import/template | O, P1 | CSV with the column names and one example row |
 | POST /events/{event_id}/zones | O | {name,primary_volunteer_id?,backup_volunteer_id?} |
 | GET /events/{event_id}/zones | M | Role-filtered zones and consented contact |
 | PATCH /events/{event_id}/zones/{zone_id} | O | Name, primary and backup assignment |
@@ -428,3 +429,8 @@ These were added while building the local backend. They extend, and do not chang
 - Changing a vendor's needs while they lead or hold a premium stall, if the stall would no longer fit, returns 409 `LEAD_INVALIDATED`.
 - Notification kinds `AUCTION_OUTBID` (payload: stall) and `AUCTION_RESULT` (payload: `outcome` of `WON`, `LOST`, `CANCELLED` or `EXPIRED`) never name another vendor.
 - Not built: per-vendor rate limiting of bids.
+
+### Vendor CSV import (section 5)
+- Columns: `name`, `category` (required), `contact_name`, `contact_phone`, `required_width_m`, `required_length_m`, `requires_electricity`, `requires_water`, `vehicle_type`, `eta_at` (ISO 8601 with timezone), `unload_min`, `setup_min`, `helpers_required`, `notes`. Other columns are refused. Empty cells are left unset. Booleans accept yes/no, true/false, 1/0. Row 1 is the header; data rows are numbered from 2.
+- Both modes return `{committed, row_count, valid_count, rows:[{row,name,category,status}], errors:[{row,field,code,message}]}`; a commit also returns `created` (vendor ids). Error codes per row: `REQUIRED`, `INVALID_VALUE`, `DUPLICATE_NAME` (against the file and existing vendors, ignoring case), `FORMULA_NOT_ALLOWED` (name, category, contact name or notes starting with `=`, `+`, `@` or a tab), `TOO_MANY_VALUES`.
+- File problems return 422 `INVALID_FILE` (empty, not UTF-8, unknown or missing columns, no rows, more than 500 rows) or 413 `FILE_TOO_LARGE`. A commit with any bad row returns 422 `IMPORT_HAS_ERRORS` with the same report in `details` and creates nothing. Imported vendors start as INVITED. Allowed in DRAFT and ONBOARDING only.
