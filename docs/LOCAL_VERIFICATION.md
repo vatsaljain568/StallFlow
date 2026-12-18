@@ -35,7 +35,7 @@ token with `uv run python -m app.cli.dev_token --user alice`.
 | Restarts and migrations | `test_recovery.py` |
 | One whole event, setup to close | `test_end_to_end.py` |
 
-Result of `uv run pytest -q` on this branch: **244 passed**. `ruff check` and `ruff format --check`
+Result of `uv run pytest -q` on this branch: **245 passed**. `ruff check` and `ruff format --check`
 are clean, and `alembic check` reports no drift between the models and the migrations.
 
 ## 3. Restart recovery, migrations and production settings
