@@ -3,6 +3,7 @@
 from app.core.idempotency import IdempotencyRecord
 from app.core.orm import AuditEvent, Base
 from app.modules.allocation.models import AllocationCandidate, StallAllocation
+from app.modules.analytics.models import BenchmarkRun
 from app.modules.assistance.models import AssistanceNote, AssistanceRequest
 from app.modules.auth.models import Invitation, ParticipantSession, User
 from app.modules.events.models import Event
@@ -23,6 +24,7 @@ from app.modules.scheduling.models import (
 from app.modules.venue.models import LoadingBay, Stall, VenueLayout, Zone
 
 __all__ = [
+    "BenchmarkRun",
     "AssistanceNote",
     "AssistanceRequest",
     "ActiveHelperAssignment",

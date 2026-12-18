@@ -1,0 +1,3203 @@
+{
+ "comparison": [
+  {
+   "better": "CP_SAT",
+   "cp_sat": 55,
+   "fcfs": 52,
+   "lower_is_better": false,
+   "metric": "scheduled_count"
+  },
+  {
+   "better": "CP_SAT",
+   "cp_sat": 55,
+   "fcfs": 52,
+   "lower_is_better": false,
+   "metric": "on_time_count"
+  },
+  {
+   "better": "TIE",
+   "cp_sat": 100.0,
+   "fcfs": 100.0,
+   "lower_is_better": false,
+   "metric": "on_time_pct_of_scheduled"
+  },
+  {
+   "better": "TIE",
+   "cp_sat": 0,
+   "fcfs": 0,
+   "lower_is_better": true,
+   "metric": "late_count"
+  },
+  {
+   "better": "CP_SAT",
+   "cp_sat": 59.16,
+   "fcfs": 77.65,
+   "lower_is_better": true,
+   "metric": "avg_wait_min"
+  },
+  {
+   "better": "FCFS",
+   "cp_sat": 246,
+   "fcfs": 185,
+   "lower_is_better": true,
+   "metric": "max_wait_min"
+  },
+  {
+   "better": "CP_SAT",
+   "cp_sat": 500,
+   "fcfs": 520,
+   "lower_is_better": true,
+   "metric": "makespan_min"
+  },
+  {
+   "better": "CP_SAT",
+   "cp_sat": 91.6,
+   "fcfs": 91.39,
+   "lower_is_better": false,
+   "metric": "bay_utilisation_pct"
+  },
+  {
+   "better": "FCFS",
+   "cp_sat": 35,
+   "fcfs": 33,
+   "lower_is_better": true,
+   "metric": "replan_changes"
+  }
+ ],
+ "inputs_sha256": "9026f401ee2d04ca2ce7a3ca14b35866ff83749f843453022e8aa0d8177dfeea",
+ "notes": [
+  "Both policies see identical vendors, bays, helpers and the same bay closure.",
+  "Plans are checked by the same validator; a plan with a violation would be listed.",
+  "Arrival times are known up front for both policies.",
+  "CP_SAT status FEASIBLE means the time budget ended before optimality was proved."
+ ],
+ "ortools_version": "9.15.6755",
+ "parameters": {
+  "bays": 3,
+  "buffer": 5,
+  "closure_min": 90,
+  "cutoff": 480,
+  "disruption_at": 180,
+  "helpers": 8,
+  "opening": 540,
+  "vendors": 60
+ },
+ "policies": {
+  "CP_SAT": {
+   "after_disruption": {
+    "assignments": [
+     {
+      "arrival": 279,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 298,
+      "ready": 341,
+      "reason_codes": [],
+      "start": 284,
+      "vendor_id": "v000",
+      "volunteer_ids": [
+       "h3",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 297,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 309,
+      "ready": 367,
+      "reason_codes": [],
+      "start": 297,
+      "vendor_id": "v001",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 180,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 210,
+      "ready": 244,
+      "reason_codes": [],
+      "start": 183,
+      "vendor_id": "v002",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 404,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 445,
+      "ready": 500,
+      "reason_codes": [],
+      "start": 409,
+      "vendor_id": "v003",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 158,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 180,
+      "ready": 240,
+      "reason_codes": [],
+      "start": 163,
+      "vendor_id": "v004",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 440,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 478,
+      "ready": 498,
+      "reason_codes": [],
+      "start": 445,
+      "vendor_id": "v005",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 32,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 56,
+      "ready": 77,
+      "reason_codes": [],
+      "start": 37,
+      "vendor_id": "v006",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 324,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 361,
+      "ready": 408,
+      "reason_codes": [],
+      "start": 329,
+      "vendor_id": "v007",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 236,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 281,
+      "ready": 309,
+      "reason_codes": [],
+      "start": 241,
+      "vendor_id": "v008",
+      "volunteer_ids": [
+       "h7"
+      ]
+     },
+     {
+      "arrival": 118,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 137,
+      "ready": 188,
+      "reason_codes": [],
+      "start": 123,
+      "vendor_id": "v009",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 370,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 409,
+      "ready": 469,
+      "reason_codes": [],
+      "start": 375,
+      "vendor_id": "v010",
+      "volunteer_ids": [
+       "h4"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v011",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 394,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 427,
+      "ready": 473,
+      "reason_codes": [],
+      "start": 399,
+      "vendor_id": "v012",
+      "volunteer_ids": [
+       "h3",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 282,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 318,
+      "ready": 339,
+      "reason_codes": [],
+      "start": 287,
+      "vendor_id": "v013",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 83,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 115,
+      "ready": 155,
+      "reason_codes": [],
+      "start": 83,
+      "vendor_id": "v014",
+      "volunteer_ids": [
+       "h2",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 356,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 374,
+      "ready": 407,
+      "reason_codes": [],
+      "start": 361,
+      "vendor_id": "v015",
+      "volunteer_ids": [
+       "h0",
+       "h6"
+      ]
+     },
+     {
+      "arrival": 180,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 193,
+      "ready": 217,
+      "reason_codes": [],
+      "start": 180,
+      "vendor_id": "v016",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 51,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 77,
+      "ready": 101,
+      "reason_codes": [],
+      "start": 56,
+      "vendor_id": "v017",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 29,
+      "ready": 76,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v018",
+      "volunteer_ids": [
+       "h6"
+      ]
+     },
+     {
+      "arrival": 24,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 58,
+      "ready": 117,
+      "reason_codes": [],
+      "start": 29,
+      "vendor_id": "v019",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 304,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 329,
+      "ready": 384,
+      "reason_codes": [],
+      "start": 309,
+      "vendor_id": "v020",
+      "volunteer_ids": [
+       "h4"
+      ]
+     },
+     {
+      "arrival": 147,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 163,
+      "ready": 202,
+      "reason_codes": [],
+      "start": 152,
+      "vendor_id": "v021",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 55,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 84,
+      "ready": 138,
+      "reason_codes": [],
+      "start": 55,
+      "vendor_id": "v022",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 263,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 287,
+      "ready": 346,
+      "reason_codes": [],
+      "start": 268,
+      "vendor_id": "v023",
+      "volunteer_ids": [
+       "h6"
+      ]
+     },
+     {
+      "arrival": 93,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 135,
+      "ready": 176,
+      "reason_codes": [],
+      "start": 98,
+      "vendor_id": "v024",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 130,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 173,
+      "ready": 217,
+      "reason_codes": [],
+      "start": 135,
+      "vendor_id": "v025",
+      "volunteer_ids": [
+       "h4"
+      ]
+     },
+     {
+      "arrival": 348,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 375,
+      "ready": 433,
+      "reason_codes": [],
+      "start": 353,
+      "vendor_id": "v026",
+      "volunteer_ids": [
+       "h3",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 293,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 316,
+      "ready": 363,
+      "reason_codes": [],
+      "start": 298,
+      "vendor_id": "v027",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 348,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 371,
+      "ready": 424,
+      "reason_codes": [],
+      "start": 353,
+      "vendor_id": "v028",
+      "volunteer_ids": [
+       "h4"
+      ]
+     },
+     {
+      "arrival": 173,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 183,
+      "ready": 229,
+      "reason_codes": [],
+      "start": 173,
+      "vendor_id": "v029",
+      "volunteer_ids": [
+       "h3",
+       "h6"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 32,
+      "ready": 91,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v030",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 53,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 88,
+      "ready": 148,
+      "reason_codes": [],
+      "start": 58,
+      "vendor_id": "v031",
+      "volunteer_ids": [
+       "h7"
+      ]
+     },
+     {
+      "arrival": 205,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 241,
+      "ready": 283,
+      "reason_codes": [],
+      "start": 210,
+      "vendor_id": "v032",
+      "volunteer_ids": [
+       "h0",
+       "h1"
+      ]
+     },
+     {
+      "arrival": 253,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 268,
+      "ready": 325,
+      "reason_codes": [],
+      "start": 258,
+      "vendor_id": "v033",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 311,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 334,
+      "ready": 394,
+      "reason_codes": [],
+      "start": 316,
+      "vendor_id": "v034",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 201,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 221,
+      "ready": 264,
+      "reason_codes": [],
+      "start": 206,
+      "vendor_id": "v035",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v036",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 193,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 206,
+      "ready": 227,
+      "reason_codes": [],
+      "start": 193,
+      "vendor_id": "v037",
+      "volunteer_ids": [
+       "h0",
+       "h5"
+      ]
+     },
+     {
+      "arrival": 169,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 200,
+      "ready": 234,
+      "reason_codes": [],
+      "start": 174,
+      "vendor_id": "v038",
+      "volunteer_ids": [
+       "h7"
+      ]
+     },
+     {
+      "arrival": 276,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 296,
+      "ready": 343,
+      "reason_codes": [],
+      "start": 281,
+      "vendor_id": "v039",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v040",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 86,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 98,
+      "ready": 139,
+      "reason_codes": [],
+      "start": 86,
+      "vendor_id": "v041",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 235,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 258,
+      "ready": 292,
+      "reason_codes": [],
+      "start": 240,
+      "vendor_id": "v042",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 422,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 467,
+      "ready": 499,
+      "reason_codes": [],
+      "start": 427,
+      "vendor_id": "v043",
+      "volunteer_ids": [
+       "h7"
+      ]
+     },
+     {
+      "arrival": 110,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 152,
+      "ready": 189,
+      "reason_codes": [],
+      "start": 115,
+      "vendor_id": "v044",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 366,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 399,
+      "ready": 427,
+      "reason_codes": [],
+      "start": 371,
+      "vendor_id": "v045",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 313,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 353,
+      "ready": 390,
+      "reason_codes": [],
+      "start": 318,
+      "vendor_id": "v046",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 216,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 240,
+      "ready": 286,
+      "reason_codes": [],
+      "start": 221,
+      "vendor_id": "v047",
+      "volunteer_ids": [
+       "h3",
+       "h5"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v048",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 2,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 27,
+      "ready": 86,
+      "reason_codes": [],
+      "start": 2,
+      "vendor_id": "v049",
+      "volunteer_ids": [
+       "h3",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 369,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 414,
+      "ready": 448,
+      "reason_codes": [],
+      "start": 374,
+      "vendor_id": "v050",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 409,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 454,
+      "ready": 492,
+      "reason_codes": [],
+      "start": 414,
+      "vendor_id": "v051",
+      "volunteer_ids": [
+       "h2",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 132,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 174,
+      "ready": 198,
+      "reason_codes": [],
+      "start": 137,
+      "vendor_id": "v052",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 83,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 123,
+      "ready": 158,
+      "reason_codes": [],
+      "start": 88,
+      "vendor_id": "v053",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v054",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 25,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 37,
+      "ready": 87,
+      "reason_codes": [],
+      "start": 27,
+      "vendor_id": "v055",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 329,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 353,
+      "ready": 388,
+      "reason_codes": [],
+      "start": 334,
+      "vendor_id": "v056",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 449,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 477,
+      "ready": 500,
+      "reason_codes": [],
+      "start": 454,
+      "vendor_id": "v057",
+      "volunteer_ids": [
+       "h0",
+       "h6"
+      ]
+     },
+     {
+      "arrival": 265,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 284,
+      "ready": 320,
+      "reason_codes": [],
+      "start": 270,
+      "vendor_id": "v058",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 31,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 53,
+      "ready": 87,
+      "reason_codes": [],
+      "start": 32,
+      "vendor_id": "v059",
+      "volunteer_ids": []
+     }
+    ],
+    "metrics": {
+     "avg_wait_min": 59.16,
+     "bay_utilisation_pct": 91.6,
+     "helper_utilisation_pct": 34.33,
+     "late_count": 0,
+     "makespan_min": 500,
+     "max_wait_min": 246,
+     "on_time_count": 55,
+     "on_time_pct_of_scheduled": 100.0,
+     "scheduled_count": 55,
+     "unscheduled_count": 5,
+     "vendors_total": 60,
+     "wait_sample_size": 55
+    },
+    "solver_status": "FEASIBLE",
+    "violations": []
+   },
+   "initial": {
+    "assignments": [
+     {
+      "arrival": 297,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 316,
+      "ready": 359,
+      "reason_codes": [],
+      "start": 302,
+      "vendor_id": "v000",
+      "volunteer_ids": [
+       "h4",
+       "h5"
+      ]
+     },
+     {
+      "arrival": 307,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 324,
+      "ready": 382,
+      "reason_codes": [],
+      "start": 312,
+      "vendor_id": "v001",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 255,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 287,
+      "ready": 321,
+      "reason_codes": [],
+      "start": 260,
+      "vendor_id": "v002",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 319,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 360,
+      "ready": 415,
+      "reason_codes": [],
+      "start": 324,
+      "vendor_id": "v003",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 158,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 180,
+      "ready": 240,
+      "reason_codes": [],
+      "start": 163,
+      "vendor_id": "v004",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 206,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 244,
+      "ready": 264,
+      "reason_codes": [],
+      "start": 211,
+      "vendor_id": "v005",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 32,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 56,
+      "ready": 77,
+      "reason_codes": [],
+      "start": 37,
+      "vendor_id": "v006",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 275,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 312,
+      "ready": 359,
+      "reason_codes": [],
+      "start": 280,
+      "vendor_id": "v007",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v008",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 118,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 137,
+      "ready": 188,
+      "reason_codes": [],
+      "start": 123,
+      "vendor_id": "v009",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 359,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 398,
+      "ready": 458,
+      "reason_codes": [],
+      "start": 364,
+      "vendor_id": "v010",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 355,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 396,
+      "ready": 440,
+      "reason_codes": [],
+      "start": 360,
+      "vendor_id": "v011",
+      "volunteer_ids": [
+       "h3",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 331,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 364,
+      "ready": 410,
+      "reason_codes": [],
+      "start": 336,
+      "vendor_id": "v012",
+      "volunteer_ids": [
+       "h0",
+       "h1"
+      ]
+     },
+     {
+      "arrival": 175,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 211,
+      "ready": 232,
+      "reason_codes": [],
+      "start": 180,
+      "vendor_id": "v013",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 83,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 115,
+      "ready": 155,
+      "reason_codes": [],
+      "start": 83,
+      "vendor_id": "v014",
+      "volunteer_ids": [
+       "h2",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 391,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 409,
+      "ready": 442,
+      "reason_codes": [],
+      "start": 396,
+      "vendor_id": "v015",
+      "volunteer_ids": [
+       "h6",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 205,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 223,
+      "ready": 247,
+      "reason_codes": [],
+      "start": 210,
+      "vendor_id": "v016",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 51,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 77,
+      "ready": 101,
+      "reason_codes": [],
+      "start": 56,
+      "vendor_id": "v017",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 29,
+      "ready": 76,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v018",
+      "volunteer_ids": [
+       "h6"
+      ]
+     },
+     {
+      "arrival": 24,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 58,
+      "ready": 117,
+      "reason_codes": [],
+      "start": 29,
+      "vendor_id": "v019",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 311,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 336,
+      "ready": 391,
+      "reason_codes": [],
+      "start": 316,
+      "vendor_id": "v020",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 147,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 163,
+      "ready": 202,
+      "reason_codes": [],
+      "start": 152,
+      "vendor_id": "v021",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 55,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 84,
+      "ready": 138,
+      "reason_codes": [],
+      "start": 55,
+      "vendor_id": "v022",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 213,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 237,
+      "ready": 296,
+      "reason_codes": [],
+      "start": 218,
+      "vendor_id": "v023",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 93,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 135,
+      "ready": 176,
+      "reason_codes": [],
+      "start": 98,
+      "vendor_id": "v024",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 130,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 173,
+      "ready": 217,
+      "reason_codes": [],
+      "start": 135,
+      "vendor_id": "v025",
+      "volunteer_ids": [
+       "h4"
+      ]
+     },
+     {
+      "arrival": 393,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 420,
+      "ready": 478,
+      "reason_codes": [],
+      "start": 398,
+      "vendor_id": "v026",
+      "volunteer_ids": [
+       "h1",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 271,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 294,
+      "ready": 341,
+      "reason_codes": [],
+      "start": 276,
+      "vendor_id": "v027",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 232,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 255,
+      "ready": 308,
+      "reason_codes": [],
+      "start": 237,
+      "vendor_id": "v028",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 173,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 183,
+      "ready": 229,
+      "reason_codes": [],
+      "start": 173,
+      "vendor_id": "v029",
+      "volunteer_ids": [
+       "h3",
+       "h6"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 32,
+      "ready": 91,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v030",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 53,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 88,
+      "ready": 148,
+      "reason_codes": [],
+      "start": 58,
+      "vendor_id": "v031",
+      "volunteer_ids": [
+       "h7"
+      ]
+     },
+     {
+      "arrival": 404,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 440,
+      "ready": 482,
+      "reason_codes": [],
+      "start": 409,
+      "vendor_id": "v032",
+      "volunteer_ids": [
+       "h0",
+       "h3"
+      ]
+     },
+     {
+      "arrival": 250,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 260,
+      "ready": 317,
+      "reason_codes": [],
+      "start": 250,
+      "vendor_id": "v033",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 195,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 218,
+      "ready": 278,
+      "reason_codes": [],
+      "start": 200,
+      "vendor_id": "v034",
+      "volunteer_ids": [
+       "h4"
+      ]
+     },
+     {
+      "arrival": 282,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 302,
+      "ready": 345,
+      "reason_codes": [],
+      "start": 287,
+      "vendor_id": "v035",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 415,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 457,
+      "ready": 515,
+      "reason_codes": [],
+      "start": 420,
+      "vendor_id": "v036",
+      "volunteer_ids": [
+       "h6"
+      ]
+     },
+     {
+      "arrival": 193,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 210,
+      "ready": 231,
+      "reason_codes": [],
+      "start": 197,
+      "vendor_id": "v037",
+      "volunteer_ids": [
+       "h2",
+       "h5"
+      ]
+     },
+     {
+      "arrival": 169,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 200,
+      "ready": 234,
+      "reason_codes": [],
+      "start": 174,
+      "vendor_id": "v038",
+      "volunteer_ids": [
+       "h7"
+      ]
+     },
+     {
+      "arrival": 223,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 243,
+      "ready": 290,
+      "reason_codes": [],
+      "start": 228,
+      "vendor_id": "v039",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v040",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 86,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 98,
+      "ready": 139,
+      "reason_codes": [],
+      "start": 86,
+      "vendor_id": "v041",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 238,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 261,
+      "ready": 295,
+      "reason_codes": [],
+      "start": 243,
+      "vendor_id": "v042",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 431,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 476,
+      "ready": 508,
+      "reason_codes": [],
+      "start": 436,
+      "vendor_id": "v043",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 110,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 152,
+      "ready": 189,
+      "reason_codes": [],
+      "start": 115,
+      "vendor_id": "v044",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 289,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 322,
+      "ready": 350,
+      "reason_codes": [],
+      "start": 294,
+      "vendor_id": "v045",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 317,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 357,
+      "ready": 394,
+      "reason_codes": [],
+      "start": 322,
+      "vendor_id": "v046",
+      "volunteer_ids": [
+       "h5"
+      ]
+     },
+     {
+      "arrival": 256,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 280,
+      "ready": 326,
+      "reason_codes": [],
+      "start": 261,
+      "vendor_id": "v047",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v048",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 2,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 27,
+      "ready": 86,
+      "reason_codes": [],
+      "start": 2,
+      "vendor_id": "v049",
+      "volunteer_ids": [
+       "h3",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 391,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 436,
+      "ready": 470,
+      "reason_codes": [],
+      "start": 396,
+      "vendor_id": "v050",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 435,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 480,
+      "ready": 518,
+      "reason_codes": [],
+      "start": 440,
+      "vendor_id": "v051",
+      "volunteer_ids": [
+       "h3",
+       "h7"
+      ]
+     },
+     {
+      "arrival": 132,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 174,
+      "ready": 198,
+      "reason_codes": [],
+      "start": 137,
+      "vendor_id": "v052",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 83,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 123,
+      "ready": 158,
+      "reason_codes": [],
+      "start": 88,
+      "vendor_id": "v053",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 352,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 396,
+      "ready": 428,
+      "reason_codes": [],
+      "start": 357,
+      "vendor_id": "v054",
+      "volunteer_ids": [
+       "h6"
+      ]
+     },
+     {
+      "arrival": 25,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 37,
+      "ready": 87,
+      "reason_codes": [],
+      "start": 27,
+      "vendor_id": "v055",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 257,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 276,
+      "ready": 311,
+      "reason_codes": [],
+      "start": 257,
+      "vendor_id": "v056",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 452,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 480,
+      "ready": 503,
+      "reason_codes": [],
+      "start": 457,
+      "vendor_id": "v057",
+      "volunteer_ids": [
+       "h0",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 178,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 197,
+      "ready": 233,
+      "reason_codes": [],
+      "start": 183,
+      "vendor_id": "v058",
+      "volunteer_ids": [
+       "h0",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 31,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 53,
+      "ready": 87,
+      "reason_codes": [],
+      "start": 32,
+      "vendor_id": "v059",
+      "volunteer_ids": []
+     }
+    ],
+    "metrics": {
+     "avg_wait_min": 54.91,
+     "bay_utilisation_pct": 96.6,
+     "helper_utilisation_pct": 37.23,
+     "late_count": 0,
+     "makespan_min": 518,
+     "max_wait_min": 231,
+     "on_time_count": 57,
+     "on_time_pct_of_scheduled": 100.0,
+     "scheduled_count": 57,
+     "unscheduled_count": 3,
+     "vendors_total": 60,
+     "wait_sample_size": 57
+    },
+    "solver_status": "FEASIBLE",
+    "violations": []
+   },
+   "replan_changes": 35
+  },
+  "FCFS": {
+   "after_disruption": {
+    "assignments": [
+     {
+      "arrival": 458,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 477,
+      "ready": 520,
+      "reason_codes": [],
+      "start": 463,
+      "vendor_id": "v000",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v001",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 173,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 205,
+      "ready": 239,
+      "reason_codes": [],
+      "start": 178,
+      "vendor_id": "v002",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v003",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 113,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 135,
+      "ready": 195,
+      "reason_codes": [],
+      "start": 118,
+      "vendor_id": "v004",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 316,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 354,
+      "ready": 374,
+      "reason_codes": [],
+      "start": 321,
+      "vendor_id": "v005",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 27,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 51,
+      "ready": 72,
+      "reason_codes": [],
+      "start": 32,
+      "vendor_id": "v006",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 314,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 351,
+      "ready": 398,
+      "reason_codes": [],
+      "start": 319,
+      "vendor_id": "v007",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 349,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 394,
+      "ready": 422,
+      "reason_codes": [],
+      "start": 354,
+      "vendor_id": "v008",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 22,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 41,
+      "ready": 92,
+      "reason_codes": [],
+      "start": 27,
+      "vendor_id": "v009",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 345,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 384,
+      "ready": 444,
+      "reason_codes": [],
+      "start": 350,
+      "vendor_id": "v010",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 389,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 430,
+      "ready": 474,
+      "reason_codes": [],
+      "start": 394,
+      "vendor_id": "v011",
+      "volunteer_ids": [
+       "h0",
+       "h1"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v012",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 194,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 230,
+      "ready": 251,
+      "reason_codes": [],
+      "start": 199,
+      "vendor_id": "v013",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 130,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 167,
+      "ready": 207,
+      "reason_codes": [],
+      "start": 135,
+      "vendor_id": "v014",
+      "volunteer_ids": [
+       "h0",
+       "h2"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v015",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 174,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 192,
+      "ready": 216,
+      "reason_codes": [],
+      "start": 179,
+      "vendor_id": "v016",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 92,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 118,
+      "ready": 142,
+      "reason_codes": [],
+      "start": 97,
+      "vendor_id": "v017",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 29,
+      "ready": 76,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v018",
+      "volunteer_ids": [
+       "h3"
+      ]
+     },
+     {
+      "arrival": 63,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 97,
+      "ready": 156,
+      "reason_codes": [],
+      "start": 68,
+      "vendor_id": "v019",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v020",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 162,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 178,
+      "ready": 217,
+      "reason_codes": [],
+      "start": 167,
+      "vendor_id": "v021",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 73,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 107,
+      "ready": 161,
+      "reason_codes": [],
+      "start": 78,
+      "vendor_id": "v022",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 307,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 331,
+      "ready": 390,
+      "reason_codes": [],
+      "start": 312,
+      "vendor_id": "v023",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 36,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 78,
+      "ready": 119,
+      "reason_codes": [],
+      "start": 41,
+      "vendor_id": "v024",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 107,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 150,
+      "ready": 194,
+      "reason_codes": [],
+      "start": 112,
+      "vendor_id": "v025",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v026",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 401,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 424,
+      "ready": 471,
+      "reason_codes": [],
+      "start": 406,
+      "vendor_id": "v027",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 346,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 369,
+      "ready": 422,
+      "reason_codes": [],
+      "start": 351,
+      "vendor_id": "v028",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 200,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 215,
+      "ready": 261,
+      "reason_codes": [],
+      "start": 205,
+      "vendor_id": "v029",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 32,
+      "ready": 91,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v030",
+      "volunteer_ids": [
+       "h5",
+       "h6"
+      ]
+     },
+     {
+      "arrival": 56,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 91,
+      "ready": 151,
+      "reason_codes": [],
+      "start": 61,
+      "vendor_id": "v031",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 210,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 246,
+      "ready": 288,
+      "reason_codes": [],
+      "start": 215,
+      "vendor_id": "v032",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 379,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 394,
+      "ready": 451,
+      "reason_codes": [],
+      "start": 384,
+      "vendor_id": "v033",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 296,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 319,
+      "ready": 379,
+      "reason_codes": [],
+      "start": 301,
+      "vendor_id": "v034",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 225,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 245,
+      "ready": 288,
+      "reason_codes": [],
+      "start": 230,
+      "vendor_id": "v035",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 266,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 308,
+      "ready": 366,
+      "reason_codes": [],
+      "start": 271,
+      "vendor_id": "v036",
+      "volunteer_ids": [
+       "h3"
+      ]
+     },
+     {
+      "arrival": 303,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 321,
+      "ready": 342,
+      "reason_codes": [],
+      "start": 308,
+      "vendor_id": "v037",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 240,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 271,
+      "ready": 305,
+      "reason_codes": [],
+      "start": 245,
+      "vendor_id": "v038",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 241,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 261,
+      "ready": 308,
+      "reason_codes": [],
+      "start": 246,
+      "vendor_id": "v039",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 256,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 301,
+      "ready": 342,
+      "reason_codes": [],
+      "start": 261,
+      "vendor_id": "v040",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 145,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 162,
+      "ready": 203,
+      "reason_codes": [],
+      "start": 150,
+      "vendor_id": "v041",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 364,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 387,
+      "ready": 421,
+      "reason_codes": [],
+      "start": 369,
+      "vendor_id": "v042",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 425,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 470,
+      "ready": 502,
+      "reason_codes": [],
+      "start": 430,
+      "vendor_id": "v043",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 157,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 199,
+      "ready": 236,
+      "reason_codes": [],
+      "start": 162,
+      "vendor_id": "v044",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 265,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 298,
+      "ready": 326,
+      "reason_codes": [],
+      "start": 270,
+      "vendor_id": "v045",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 389,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 429,
+      "ready": 466,
+      "reason_codes": [],
+      "start": 394,
+      "vendor_id": "v046",
+      "volunteer_ids": [
+       "h3"
+      ]
+     },
+     {
+      "arrival": 326,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 350,
+      "ready": 396,
+      "reason_codes": [],
+      "start": 331,
+      "vendor_id": "v047",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 24,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 68,
+      "ready": 114,
+      "reason_codes": [],
+      "start": 29,
+      "vendor_id": "v048",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 2,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 27,
+      "ready": 86,
+      "reason_codes": [],
+      "start": 2,
+      "vendor_id": "v049",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v050",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 424,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 469,
+      "ready": 507,
+      "reason_codes": [],
+      "start": 429,
+      "vendor_id": "v051",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 137,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 179,
+      "ready": 203,
+      "reason_codes": [],
+      "start": 142,
+      "vendor_id": "v052",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 102,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 142,
+      "ready": 177,
+      "reason_codes": [],
+      "start": 107,
+      "vendor_id": "v053",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 419,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 463,
+      "ready": 495,
+      "reason_codes": [],
+      "start": 424,
+      "vendor_id": "v054",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 46,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 61,
+      "ready": 111,
+      "reason_codes": [],
+      "start": 51,
+      "vendor_id": "v055",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 382,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 406,
+      "ready": 441,
+      "reason_codes": [],
+      "start": 387,
+      "vendor_id": "v056",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v057",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 293,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 312,
+      "ready": 348,
+      "reason_codes": [],
+      "start": 298,
+      "vendor_id": "v058",
+      "volunteer_ids": [
+       "h0",
+       "h1"
+      ]
+     },
+     {
+      "arrival": 86,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 112,
+      "ready": 146,
+      "reason_codes": [],
+      "start": 91,
+      "vendor_id": "v059",
+      "volunteer_ids": []
+     }
+    ],
+    "metrics": {
+     "avg_wait_min": 77.65,
+     "bay_utilisation_pct": 91.39,
+     "helper_utilisation_pct": 32.18,
+     "late_count": 0,
+     "makespan_min": 520,
+     "max_wait_min": 185,
+     "on_time_count": 52,
+     "on_time_pct_of_scheduled": 100.0,
+     "scheduled_count": 52,
+     "unscheduled_count": 8,
+     "vendors_total": 60,
+     "wait_sample_size": 52
+    },
+    "solver_status": "FCFS",
+    "violations": []
+   },
+   "initial": {
+    "assignments": [
+     {
+      "arrival": 455,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 474,
+      "ready": 517,
+      "reason_codes": [],
+      "start": 460,
+      "vendor_id": "v000",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v001",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 173,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 205,
+      "ready": 239,
+      "reason_codes": [],
+      "start": 178,
+      "vendor_id": "v002",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v003",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 113,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 135,
+      "ready": 195,
+      "reason_codes": [],
+      "start": 118,
+      "vendor_id": "v004",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 302,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 340,
+      "ready": 360,
+      "reason_codes": [],
+      "start": 307,
+      "vendor_id": "v005",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 27,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 51,
+      "ready": 72,
+      "reason_codes": [],
+      "start": 32,
+      "vendor_id": "v006",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 272,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 309,
+      "ready": 356,
+      "reason_codes": [],
+      "start": 277,
+      "vendor_id": "v007",
+      "volunteer_ids": [
+       "h3"
+      ]
+     },
+     {
+      "arrival": 335,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 380,
+      "ready": 408,
+      "reason_codes": [],
+      "start": 340,
+      "vendor_id": "v008",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 22,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 41,
+      "ready": 92,
+      "reason_codes": [],
+      "start": 27,
+      "vendor_id": "v009",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 304,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 343,
+      "ready": 403,
+      "reason_codes": [],
+      "start": 309,
+      "vendor_id": "v010",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 356,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 397,
+      "ready": 441,
+      "reason_codes": [],
+      "start": 361,
+      "vendor_id": "v011",
+      "volunteer_ids": [
+       "h0",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 432,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 465,
+      "ready": 511,
+      "reason_codes": [],
+      "start": 437,
+      "vendor_id": "v012",
+      "volunteer_ids": [
+       "h0",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 213,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 249,
+      "ready": 270,
+      "reason_codes": [],
+      "start": 218,
+      "vendor_id": "v013",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 130,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 167,
+      "ready": 207,
+      "reason_codes": [],
+      "start": 135,
+      "vendor_id": "v014",
+      "volunteer_ids": [
+       "h0",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 460,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 478,
+      "ready": 511,
+      "reason_codes": [],
+      "start": 465,
+      "vendor_id": "v015",
+      "volunteer_ids": [
+       "h0",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 174,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 192,
+      "ready": 216,
+      "reason_codes": [],
+      "start": 179,
+      "vendor_id": "v016",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 92,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 118,
+      "ready": 142,
+      "reason_codes": [],
+      "start": 97,
+      "vendor_id": "v017",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 29,
+      "ready": 76,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v018",
+      "volunteer_ids": [
+       "h3"
+      ]
+     },
+     {
+      "arrival": 63,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 97,
+      "ready": 156,
+      "reason_codes": [],
+      "start": 68,
+      "vendor_id": "v019",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v020",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 162,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 178,
+      "ready": 217,
+      "reason_codes": [],
+      "start": 167,
+      "vendor_id": "v021",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 73,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 107,
+      "ready": 161,
+      "reason_codes": [],
+      "start": 78,
+      "vendor_id": "v022",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 285,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 309,
+      "ready": 368,
+      "reason_codes": [],
+      "start": 290,
+      "vendor_id": "v023",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 36,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 78,
+      "ready": 119,
+      "reason_codes": [],
+      "start": 41,
+      "vendor_id": "v024",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 107,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 150,
+      "ready": 194,
+      "reason_codes": [],
+      "start": 112,
+      "vendor_id": "v025",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 410,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 437,
+      "ready": 495,
+      "reason_codes": [],
+      "start": 415,
+      "vendor_id": "v026",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 370,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 393,
+      "ready": 440,
+      "reason_codes": [],
+      "start": 375,
+      "vendor_id": "v027",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 323,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 346,
+      "ready": 399,
+      "reason_codes": [],
+      "start": 328,
+      "vendor_id": "v028",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 224,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 239,
+      "ready": 285,
+      "reason_codes": [],
+      "start": 229,
+      "vendor_id": "v029",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 10,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 32,
+      "ready": 91,
+      "reason_codes": [],
+      "start": 10,
+      "vendor_id": "v030",
+      "volunteer_ids": [
+       "h5",
+       "h6"
+      ]
+     },
+     {
+      "arrival": 56,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 91,
+      "ready": 151,
+      "reason_codes": [],
+      "start": 61,
+      "vendor_id": "v031",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 234,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 270,
+      "ready": 312,
+      "reason_codes": [],
+      "start": 239,
+      "vendor_id": "v032",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 341,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 356,
+      "ready": 413,
+      "reason_codes": [],
+      "start": 346,
+      "vendor_id": "v033",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 254,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 277,
+      "ready": 337,
+      "reason_codes": [],
+      "start": 259,
+      "vendor_id": "v034",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 194,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 214,
+      "ready": 257,
+      "reason_codes": [],
+      "start": 199,
+      "vendor_id": "v035",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 265,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 307,
+      "ready": 365,
+      "reason_codes": [],
+      "start": 270,
+      "vendor_id": "v036",
+      "volunteer_ids": [
+       "h2"
+      ]
+     },
+     {
+      "arrival": 272,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 290,
+      "ready": 311,
+      "reason_codes": [],
+      "start": 277,
+      "vendor_id": "v037",
+      "volunteer_ids": [
+       "h0",
+       "h1"
+      ]
+     },
+     {
+      "arrival": 187,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 218,
+      "ready": 252,
+      "reason_codes": [],
+      "start": 192,
+      "vendor_id": "v038",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 209,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 229,
+      "ready": 276,
+      "reason_codes": [],
+      "start": 214,
+      "vendor_id": "v039",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 200,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 245,
+      "ready": 286,
+      "reason_codes": [],
+      "start": 205,
+      "vendor_id": "v040",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 145,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 162,
+      "ready": 203,
+      "reason_codes": [],
+      "start": 150,
+      "vendor_id": "v041",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 338,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 361,
+      "ready": 395,
+      "reason_codes": [],
+      "start": 343,
+      "vendor_id": "v042",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 427,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 472,
+      "ready": 504,
+      "reason_codes": [],
+      "start": 432,
+      "vendor_id": "v043",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 157,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 199,
+      "ready": 236,
+      "reason_codes": [],
+      "start": 162,
+      "vendor_id": "v044",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 244,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 277,
+      "ready": 305,
+      "reason_codes": [],
+      "start": 249,
+      "vendor_id": "v045",
+      "volunteer_ids": [
+       "h0"
+      ]
+     },
+     {
+      "arrival": 375,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 415,
+      "ready": 452,
+      "reason_codes": [],
+      "start": 380,
+      "vendor_id": "v046",
+      "volunteer_ids": [
+       "h3"
+      ]
+     },
+     {
+      "arrival": 304,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 328,
+      "ready": 374,
+      "reason_codes": [],
+      "start": 309,
+      "vendor_id": "v047",
+      "volunteer_ids": [
+       "h0",
+       "h1"
+      ]
+     },
+     {
+      "arrival": 24,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 68,
+      "ready": 114,
+      "reason_codes": [],
+      "start": 29,
+      "vendor_id": "v048",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 2,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 27,
+      "ready": 86,
+      "reason_codes": [],
+      "start": 2,
+      "vendor_id": "v049",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": null,
+      "bay_id": null,
+      "classification": "UNSCHEDULED",
+      "end": null,
+      "ready": null,
+      "reason_codes": [
+       "CAPACITY"
+      ],
+      "start": null,
+      "vendor_id": "v050",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 392,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 437,
+      "ready": 475,
+      "reason_codes": [],
+      "start": 397,
+      "vendor_id": "v051",
+      "volunteer_ids": [
+       "h0",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 137,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 179,
+      "ready": 203,
+      "reason_codes": [],
+      "start": 142,
+      "vendor_id": "v052",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 102,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 142,
+      "ready": 177,
+      "reason_codes": [],
+      "start": 107,
+      "vendor_id": "v053",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 388,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 432,
+      "ready": 464,
+      "reason_codes": [],
+      "start": 393,
+      "vendor_id": "v054",
+      "volunteer_ids": [
+       "h1"
+      ]
+     },
+     {
+      "arrival": 46,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 61,
+      "ready": 111,
+      "reason_codes": [],
+      "start": 51,
+      "vendor_id": "v055",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 351,
+      "bay_id": "b0",
+      "classification": "ON_TIME",
+      "end": 375,
+      "ready": 410,
+      "reason_codes": [],
+      "start": 356,
+      "vendor_id": "v056",
+      "volunteer_ids": []
+     },
+     {
+      "arrival": 432,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 460,
+      "ready": 483,
+      "reason_codes": [],
+      "start": 437,
+      "vendor_id": "v057",
+      "volunteer_ids": [
+       "h3",
+       "h4"
+      ]
+     },
+     {
+      "arrival": 240,
+      "bay_id": "b1",
+      "classification": "ON_TIME",
+      "end": 259,
+      "ready": 295,
+      "reason_codes": [],
+      "start": 245,
+      "vendor_id": "v058",
+      "volunteer_ids": [
+       "h1",
+       "h2"
+      ]
+     },
+     {
+      "arrival": 86,
+      "bay_id": "b2",
+      "classification": "ON_TIME",
+      "end": 112,
+      "ready": 146,
+      "reason_codes": [],
+      "start": 91,
+      "vendor_id": "v059",
+      "volunteer_ids": []
+     }
+    ],
+    "metrics": {
+     "avg_wait_min": 71.79,
+     "bay_utilisation_pct": 97.36,
+     "helper_utilisation_pct": 36.8,
+     "late_count": 0,
+     "makespan_min": 517,
+     "max_wait_min": 182,
+     "on_time_count": 56,
+     "on_time_pct_of_scheduled": 100.0,
+     "scheduled_count": 56,
+     "unscheduled_count": 4,
+     "vendors_total": 60,
+     "wait_sample_size": 56
+    },
+    "solver_status": "FCFS",
+    "violations": []
+   },
+   "replan_changes": 33
+  }
+ },
+ "scenario": "DEFAULT",
+ "seed": 3,
+ "solver_time_limit_s": 5.0
+}
