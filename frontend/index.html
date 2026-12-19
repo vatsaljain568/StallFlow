@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StallFlow — event setup software for organisers</title>
+<title>StallFlow</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 body{margin:0;background:#1d2b5e}
@@ -82,9 +83,9 @@ a{color:#e8792b}a:hover{color:#23356b}
     </a>
     <nav aria-label="Main" style="display: flex; align-items: center; gap: 2px; flex-wrap: wrap">
       <a href="#how">How it works</a>
-      <a href="#walk">The ground</a>
+      <a href="#walk">Venue experience</a>
       <a href="https://github.com/vatsaljain568/StallFlow">GitHub</a>
-      <a href="app.html#/invite">Open an invitation</a>
+      <a href="app.html#/invite">Join an event</a>
       <a class="lp-signin" href="app.html#/signin">Organiser sign in</a>
     </nav>
   </header>
@@ -114,7 +115,7 @@ a{color:#e8792b}a:hover{color:#23356b}
         </div>
       </div>
       <sc-if value="{{ showHint }}" hint-placeholder-val="{{ true }}">
-        <div class="lp-hint" aria-hidden="true">Scroll to build the event
+        <div class="lp-hint" aria-hidden="true">Watch the event come to life
           <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M0 1h1v1h1v1h1v1h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0z" fill="#23356b"></path></svg>
         </div>
       </sc-if>
@@ -122,10 +123,10 @@ a{color:#e8792b}a:hover{color:#23356b}
 
     <div class="lp-ch" data-ch="0">
       <div class="lp-card" style="max-width: 520px; padding: 30px 32px 32px">
-        <h1 class="rz" style="margin: 0 0 14px; font-size: clamp(40px, 4.6vw, 64px); line-height: 1.02; color: #23356b">Every stall set up before the gates open.</h1>
-        <p style="margin: 0 0 24px; font-size: 18px; line-height: 1.55; color: #3a4a7c">Event-operations software for organisers. StallFlow plans who unloads where and when, replans when something goes wrong, and puts each vendor’s next step on their phone. Scroll to watch an empty ground become a live event.</p>
+        <h1 class="rz" style="margin: 0 0 14px; font-size: clamp(40px, 4.6vw, 64px); line-height: 1.02; color: #23356b">Great events start before the gates open.</h1>
+        <p style="margin: 0 0 24px; font-size: 18px; line-height: 1.55; color: #3a4a7c">StallFlow brings your vendors, stalls and volunteers together. Plan your venue, coordinate arrivals and adapt when things don’t go as planned.</p>
         <div style="display: flex; gap: 12px; flex-wrap: wrap">
-          <a class="lp-btn solid" href="app.html#/tour">Fly over the ground</a>
+          <a class="lp-btn solid" href="app.html#/tour">Explore the venue</a>
           <a class="lp-btn line" href="#how">See how it works</a>
         </div>
       </div>
@@ -183,14 +184,14 @@ a{color:#e8792b}a:hover{color:#23356b}
     <div class="lp-foot-in">
       <p class="lp-big rz">Your next event opens on time.</p>
       <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 44px">
-        <a class="lp-pill line" href="app.html#/tour">Fly over the ground</a>
+        <a class="lp-pill line" href="app.html#/tour">Explore the venue</a>
         <a class="lp-pill muted" href="https://github.com/vatsaljain568/StallFlow">Read the code</a>
       </div>
       <div class="lp-links">
         <nav aria-label="Footer">
           <a href="#top" class="rz" aria-label="StallFlow, back to top" style="font-size: 24px; color: #f8eedb; padding-left: 0">StallFlow</a>
           <a href="#how">How it works</a>
-          <a href="#walk">The ground</a>
+          <a href="#walk">Venue experience</a>
           <a href="app.html#/signin">Organiser sign in</a>
           <a href="https://github.com/vatsaljain568/StallFlow">GitHub</a>
         </nav>
@@ -514,7 +515,7 @@ class Component extends DCLogic {
     c.fillStyle = '#23356b'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, x - w / 2 + 28, y + 1); c.restore();
   }
 
-  /* dot-matrix counters, in the same lettering as the demo's countdown */
+  /* running totals, in plain digits */
   counters(c, p, W0, H0) {
     if (p < 1.05) return;
     const cl = (v) => Math.max(0, Math.min(1, v));
@@ -525,13 +526,12 @@ class Component extends DCLogic {
       [vansDone, 'vans unloaded'],
       [Math.round(6 * cl((p - 5.1) / 0.45)), 'volunteers on duty']
     ];
-    const glyph = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
     const bw = 210, bh = 58, x0 = W0 - bw * 2 - 44, y0 = H0 - bh * 2 - 30;
     c.save();
     rows.forEach(([n, label], i) => {
       const bx = x0 + (i % 2) * (bw + 12), by = y0 + Math.floor(i / 2) * (bh + 10);
       c.fillStyle = '#1a2857'; c.fillRect(bx, by, bw, bh);
-      [...String(n).padStart(2, '0')].forEach((d, k) => { const g = glyph[+d]; for (let j = 0; j < 15; j++) { const cx = bx + 14 + k * 21 + (j % 3) * 5, cy = by + 15 + Math.floor(j / 3) * 7; c.fillStyle = g[j] === '1' ? '#f8eedb' : 'rgba(248,238,219,.13)'; c.beginPath(); c.arc(cx, cy, 2, 0, 7); c.fill(); } });
+      c.fillStyle = '#f8eedb'; c.font = '800 30px Bricolage Grotesque, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(String(n), bx + 16, by + bh / 2 + 1);
       c.fillStyle = '#f2c14e'; c.font = '600 14px Figtree, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(label, bx + 64, by + bh / 2 + 1);
     });
     c.restore();

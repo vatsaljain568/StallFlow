@@ -62,7 +62,7 @@ export async function schedule(ctx) {
           : h('span', { class: 'note' }, 'Out of date: the event changed after this was made. Request a new plan.'))),
       h('div', { class: 'grid' }, stat(detail.metrics.scheduled_count, 'scheduled'), stat(detail.metrics.on_time_count, 'forecast on time'), stat(detail.metrics.unassigned_count, 'without a slot'), stat(detail.diff.length, 'changed from published')),
       detail.diff.length > 0 && h('div', { class: 'stack' }, h('h3', null, 'What changes, and why'), detail.diff.map((d) => h('div', { class: 'flat' }, h('b', null, w.vendorName[d.vendor_id]), h('div', null, d.explanation || words(d.reason))))),
-      timeline(detail.assignments, { bays: w.ops.bays, vendorName: w.vendorName, ops: w.status, opening: ctx.event.opening_at }),
+      timeline(detail.assignments, { bays: w.ops.bays, vendorName: w.vendorName, stallOf, ops: w.status, opening: ctx.event.opening_at }),
       table(['Vendor', 'Stall', 'Bay', 'Arrive by', 'Unload', 'Helpers', 'Ready', 'Forecast', ''], detail.assignments.map((a) => [
         h('div', null, h('b', null, w.vendorName[a.vendor_id]), a.explanation && h('div', { class: 'small muted' }, a.explanation)),
         stallOf[a.vendor_id] || '—', w.ops.bays.find((b) => b.bay_id === a.bay_id)?.code || '—', time(a.recommended_arrival_at),
@@ -119,7 +119,7 @@ export async function live(ctx) {
   const stallStatus = Object.fromEntries(ops.vendors.map((v) => [v.stall_id, v.status]))
   const COLOUR = { READY: '#3f8f6b', SETTING_UP: '#e8a33d', UNLOADING: '#5b7fb8', CALLED: '#8aa6d6', WAITING: '#d9647b' }
   let body
-  if (view === 'timeline') body = timeline(ops.vendors.map((v) => v.assignment).filter(Boolean), { bays: ops.bays, vendorName: w.vendorName, ops: w.status, opening: ctx.event.opening_at })
+  if (view === 'timeline') body = timeline(ops.vendors.map((v) => v.assignment).filter(Boolean), { bays: ops.bays, vendorName: w.vendorName, stallOf: Object.fromEntries(ops.vendors.map((v) => [v.vendor_id, w.code[v.stall_id]])), ops: w.status, opening: ctx.event.opening_at })
   else if (view === 'ground') body = w.venue ? h('div', { class: 'stack' }, planSvg(w.venue, { fill: (e) => (e.kind === 'STALL' ? COLOUR[stallStatus[e.id]] || '#ead9b4' : null) }),
     h('div', { class: 'row small' }, Object.entries(COLOUR).map(([k, c]) => h('span', { class: 'row' }, h('span', { style: `width:14px;height:14px;background:${c}` }), words(k)))),
     scene3d(w.venue, { colour: (e) => COLOUR[stallStatus[e.id]] })) : empty('No published venue')
