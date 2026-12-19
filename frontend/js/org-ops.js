@@ -46,7 +46,7 @@ export async function schedule(ctx) {
       }, 'solid'))
   }
 
-  const publishable = detail?.status === 'PROPOSED' && detail.base_revision === ctx.event.planning_revision && !['INFEASIBLE', 'UNKNOWN', 'MODEL_INVALID'].includes(detail.solver_status)
+  const publishable = detail?.status === 'PROPOSED' && detail.base_revision === ctx.event.planning_revision && !detail.publish_blockers?.length && !['INFEASIBLE', 'UNKNOWN', 'MODEL_INVALID'].includes(detail.solver_status)
   return h('div', { class: 'stack' },
     page('Schedule', 'Who unloads at which bay, when, with which helpers, and when each stall should be ready. A proposal changes nothing for vendors until you publish it.',
       planning && btn(published ? 'Request a new plan' : 'Create the unloading plan', generate, 'solid', pending ? { disabled: true } : {})),
@@ -59,7 +59,7 @@ export async function schedule(ctx) {
         h('div', null, h('h2', null, `Version ${detail.number}`), h('p', { class: 'muted' }, `${detail.solver_status === 'OPTIMAL' ? 'Best possible plan found' : words(detail.solver_status)} · made from revision ${detail.base_revision}`)),
         detail.status === 'PROPOSED' && (publishable
           ? btn('Publish this plan', (b) => run(() => api('POST', `${ctx.base}/schedules/${detail.id}/publish`, { expected_revision: detail.base_revision }, { idem: true }), 'Published. Vendors and volunteers have been told.', b), 'go')
-          : h('span', { class: 'note' }, 'Out of date: the event changed after this was made. Request a new plan.'))),
+          : h('span', { class: 'note' }, detail.publish_blockers?.length ? 'Out of date: a bay or helper in this plan is now busy. Request a new plan.' : 'Out of date: the event changed after this was made. Request a new plan.'))),
       h('div', { class: 'grid' }, stat(detail.metrics.scheduled_count, 'scheduled'), stat(detail.metrics.on_time_count, 'forecast on time'), stat(detail.metrics.unassigned_count, 'without a slot'), stat(detail.diff.length, 'changed from published')),
       detail.diff.length > 0 && h('div', { class: 'stack' }, h('h3', null, 'What changes, and why'), detail.diff.map((d) => h('div', { class: 'flat' }, h('b', null, w.vendorName[d.vendor_id]), h('div', null, d.explanation || words(d.reason))))),
       timeline(detail.assignments, { bays: w.ops.bays, vendorName: w.vendorName, stallOf, ops: w.status, opening: ctx.event.opening_at }),

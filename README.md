@@ -58,12 +58,11 @@ stallflow/
 │   └── Dockerfile
 ├── frontend/                # web app: plain HTML, CSS and JavaScript, no build step
 ├── infra/                   # local database initialisation
-├── test-client/             # local test page, not the product UI
 ├── docker-compose.yml
 └── .github/workflows/       # CI
 ```
 
-A basic local test client in `test-client/` is used to check the backend as features are built. The product web app is in `frontend/`. Both integrate only through the REST API.
+The product web app is in `frontend/`. It integrates only through the REST API.
 
 ## Quick start
 
@@ -86,7 +85,7 @@ uv run alembic upgrade head
 uv run uvicorn app.main:create_app --factory --reload
 ```
 
-Then open http://localhost:8000/test-client/ (local test page) or http://localhost:8000/docs (OpenAPI).
+Then open http://localhost:8000/docs (OpenAPI). For the web app, start the API with `--port 8010`, then run `python3 frontend/serve.py` from the repository root and open http://localhost:5173.
 
 ```bash
 curl -i http://localhost:8000/api/v1/health/live

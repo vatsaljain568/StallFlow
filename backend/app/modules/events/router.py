@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.orm import audit, now
 from app.modules.assistance.service import close_out, in_progress_count
+from app.modules.auth.access import end_participant_access
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import member_event, owned_event, require_revision
 from app.modules.events.models import Event
@@ -141,6 +142,7 @@ def transition(
         event.actual_opened_at = now()
     if event.stage == "CLOSED":
         close_out(session, event, principal)
+        end_participant_access(session, event.id)
     session.flush()
     audit(
         session,

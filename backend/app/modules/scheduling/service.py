@@ -148,6 +148,14 @@ def unchanged(old, old_helpers, new, new_helpers) -> bool:
     )
 
 
+def publish_blockers(session: Session, event: Event, version: ScheduleVersion) -> list[str]:
+    """Why a proposal no longer fits what is happening now; empty when it still fits."""
+    snapshot = build(session, event)
+    clock = Clock(event.setup_start_at)
+    placed = [as_minutes(clock, row, helpers) for row, helpers in rows(session, version.id)]
+    return sorted({code for _, code in violations(snapshot, placed)})
+
+
 def publish(session: Session, event: Event, schedule_id, expected_revision: int) -> dict:
     require_stage(event, *PLANNING_STAGES)
     require_revision(event, expected_revision)
@@ -156,18 +164,12 @@ def publish(session: Session, event: Event, schedule_id, expected_revision: int)
         raise ApiError(409, "INVALID_TRANSITION", "This proposal cannot be published.")
     if version.base_revision != event.planning_revision:
         raise ApiError(409, "STALE_REVISION", "The event changed; generate a new plan.")
-    snapshot = build(session, event)
-    clock = Clock(event.setup_start_at)
-    new_rows = rows(session, version.id)
-    problems = violations(snapshot, [as_minutes(clock, row, h) for row, h in new_rows])
-    locked_vendors = set(snapshot["frozen"])
-    if problems:
+    if problems := publish_blockers(session, event, version):
         raise ApiError(
-            409,
-            "STALE_ASSIGNMENT",
-            "The plan no longer fits the event.",
-            {"reasons": sorted({code for _, code in problems})},
+            409, "STALE_ASSIGNMENT", "The plan no longer fits the event.", {"reasons": problems}
         )
+    new_rows = rows(session, version.id)
+    locked_vendors = set(build(session, event)["frozen"])
     previous = {}
     old = published_plan(session, event.id)
     if old:

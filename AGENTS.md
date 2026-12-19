@@ -6,9 +6,7 @@ Team Cold Start | Frozen product scope v1 | 17 December 2026
 
 Build the backend of StallFlow, a web-based festive-event operations platform, and expose the documented capabilities, including geometry for the drag-and-drop venue builder.
 
-Frontend work is allowed in two forms only:
-- **Test client (now):** a basic, unstyled page for exercising implemented backend features locally. Plain HTML and JavaScript with no build step, in `test-client/`. It covers only what the backend already does, is not the product UI and is not deployed to production.
-- **Final frontend (later):** built from the design document the team provides. Do not start it, or invent its visual design, before that document is given. The API contract wins where the design disagrees.
+The web app in `frontend/` is plain HTML, CSS and JavaScript with no build step, built from the design document the team provided. It covers only what the backend does, and the API contract wins where the design disagrees.
 
 Read this file first. Then read only the relevant specification sections for the task.
 

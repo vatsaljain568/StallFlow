@@ -591,3 +591,54 @@ def test_operations_work_before_a_venue_is_published(api):
     response = api.http.get(f"/api/v1/events/{event['id']}/operations", headers=bearer())
     assert response.status_code == 200, response.text
     assert response.json()["bays"] == []
+
+
+def test_closing_ends_participant_sessions_and_unused_invitations(api, db):
+    event, (vendor,), (helper,), _ = live(api)
+    client, _ = participant(api, event, "VENDOR", vendor)
+    unused = post(api, event, "/invitations", {"subject_type": "VOLUNTEER", "subject_id": helper})
+    assert client.get("/api/v1/auth/session").status_code == 200
+    for stage in ("OPEN", "CLOSED"):
+        body = {"target_stage": stage, "expected_revision": revision(api, event)}
+        assert post(api, event, "/transition", body).status_code == 200
+    ended = client.get("/api/v1/auth/session")
+    assert ended.status_code == 401 and ended.json()["error"]["code"] == "SESSION_EXPIRED"
+    late = api.participant().post(
+        "/api/v1/auth/invitations/exchange",
+        json={"token": unused.json()["token"]},
+        headers={"Origin": "http://testserver"},
+    )
+    assert late.status_code == 401
+
+
+def test_a_proposal_reports_what_now_stops_it_being_published(api):
+    event, (first, second), _, _ = live(api, vendors=2)
+    made = post(
+        api,
+        event,
+        "/schedules/manual-proposal",
+        {
+            "expected_revision": revision(api, event),
+            "base_schedule_id": published(api, event)["id"],
+            "changes": [
+                {
+                    "vendor_id": second,
+                    "bay_id": BAY,
+                    "unload_start_at": slot(api, event, first)["unload_start_at"],
+                    "volunteer_ids": [],
+                },
+                {
+                    "vendor_id": first,
+                    "bay_id": BAY,
+                    "unload_start_at": slot(api, event, second)["unload_start_at"],
+                    "volunteer_ids": [],
+                },
+            ],
+        },
+    ).json()
+    view = lambda: get(api, event, f"/schedules/{made['id']}").json()  # noqa: E731
+    assert view()["publish_blockers"] == []
+    client, headers = participant(api, event, "VENDOR", first)
+    client.post(url(event, f"/vendors/{first}/check-in"), json={}, headers=headers)
+    assert call(api, event, first).status_code == 200
+    assert "BAY_OCCUPIED" in view()["publish_blockers"]
