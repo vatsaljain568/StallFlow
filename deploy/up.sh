@@ -23,4 +23,6 @@ compose() { docker compose -f docker-compose.prod.yml "$@"; }
 compose build api
 compose run --rm api alembic upgrade head
 compose up -d --remove-orphans
+# Caddy reads its config when the container starts, which can be before the pull above.
+compose up -d --force-recreate --no-deps caddy
 compose ps
