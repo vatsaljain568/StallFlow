@@ -1,7 +1,7 @@
 // Bay-by-time chart of a plan.
 import { h, time } from './ui.js'
 
-export function timeline(assignments, { bays, vendorName, ops, opening }) {
+export function timeline(assignments, { bays, vendorName, stallOf, ops, opening }) {
   const slots = assignments.filter((a) => a.unload_start_at)
   if (!slots.length) return h('div', { class: 'empty' }, 'No timed slots yet')
   const t = (iso) => new Date(iso).getTime()
@@ -24,12 +24,12 @@ export function timeline(assignments, { bays, vendorName, ops, opening }) {
       const fill = a.validity === 'STALE' ? '#d4505f' : ['SETTING_UP', 'READY'].includes(state) ? '#2d6a4f' : state === 'UNLOADING' ? '#5b7fb8' : a.classification === 'LATE' ? '#e8792b' : '#f2b83d'
       const w = Math.max(4, x(a.unload_end_at) - x(a.unload_start_at))
       const name = vendorName[a.vendor_id] || ''
-      const fits = Math.floor((w - 8) / 6.4)
+      const stall = stallOf?.[a.vendor_id] || ''
       svg.append(h('svg:g', null,
-        h('svg:title', null, `${name}: ${time(a.unload_start_at)} to ${time(a.unload_end_at)}`),
+        h('svg:title', null, `${stall} ${name}: ${time(a.unload_start_at)} to ${time(a.unload_end_at)}`),
         h('svg:rect', { x: x(a.unload_start_at), y: y + 4, width: w, height: 24, fill, stroke: '#23356b' }),
-        // A name that does not fit is left to the tooltip and table, not cut to one letter.
-        fits >= 4 ? text(x(a.unload_start_at) + 4, y + 20, name.length > fits ? `${name.slice(0, fits - 1)}…` : name, { 'font-size': 11, 'font-weight': 700, fill: fill === '#f2b83d' ? '#1a2857' : '#f8eedb' }) : null))
+        // Only the stall code goes on the block; the vendor's name is in the tooltip and table.
+        w >= 22 ? text(x(a.unload_start_at) + w / 2, y + 20, stall, { 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: fill === '#f2b83d' ? '#1a2857' : '#f8eedb' }) : null))
     }
   })
   if (opening) svg.append(h('svg:line', { x1: x(opening), y1: 22, x2: x(opening), y2: height - 8, stroke: '#a8324a', 'stroke-width': 2 }), text(x(opening), height - 1, 'Opening', { 'text-anchor': 'end', fill: '#a8324a', 'font-weight': 700 }))

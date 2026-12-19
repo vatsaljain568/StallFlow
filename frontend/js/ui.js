@@ -45,17 +45,7 @@ const TONE = {
 }
 export const chip = (value, label) => h('span', { class: `chip ${TONE[value] || 'off'}` }, label || words(value))
 
-// Dot-matrix digits, the same lettering as the landing page counters.
-const GLYPHS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111']
-export function dots(n) {
-  const digits = [...String(n).padStart(2, '0')]
-  const svg = h('svg:svg', { width: digits.length * 21 - 4, height: 30, role: 'img', 'aria-label': String(n) })
-  digits.forEach((d, k) => [...GLYPHS[+d]].forEach((bit, j) => svg.append(h('svg:circle', {
-    cx: k * 21 + (j % 3) * 6 + 2.5, cy: Math.floor(j / 3) * 6.2 + 2.5, r: 2.3, fill: bit === '1' ? '#f2c14e' : 'rgba(248,238,219,.14)',
-  }))))
-  return svg
-}
-export const stat = (value, label) => h('div', { class: 'stat' }, h('b', null, Number.isInteger(value) && value >= 0 ? dots(value) : value ?? '—'), h('span', null, label))
+export const stat = (value, label) => h('div', { class: 'stat' }, h('b', null, value ?? '—'), h('span', null, label))
 
 export const page = (title, sub, ...actions) => h('div', { class: 'row between rule' },
   h('div', null, h('h1', null, title), sub && h('p', { class: 'muted' }, sub)),

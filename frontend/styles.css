@@ -45,8 +45,7 @@ td{padding:10px 12px;border-top:1px solid rgba(35,53,107,.22);vertical-align:top
 .chip::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
 .chip.ok{color:var(--green)}.chip.warn{color:var(--rust)}.chip.bad{color:var(--red)}.chip.info{color:var(--blue)}.chip.off{color:var(--soft)}
 .stat{background:var(--navy);color:var(--card);padding:14px 16px;min-height:88px}
-.stat b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:30px;color:var(--gold);line-height:1.1}
-.stat b svg{display:block;margin:4px 0 6px}
+.stat b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold);line-height:1.15}
 .stat span{font-weight:600;font-size:13px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 28px;background:var(--navy);color:var(--card);border-bottom:3px solid var(--orange)}
 .brand{display:flex;align-items:center;gap:10px;color:var(--card);text-decoration:none;font-size:22px}
