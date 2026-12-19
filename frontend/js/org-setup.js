@@ -1,7 +1,8 @@
 import { signOut } from './auth.js'
 import { api, all } from './api.js'
-import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, words, when, time, day, month, rupees, toInput } from './ui.js'
+import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, explain, words, when, time, day, month, rupees, toInput } from './ui.js'
 import { planSvg } from './plan.js'
+import { newZone, newVolunteer } from './quick.js'
 
 export const CATEGORIES = ['FOOD', 'CRAFT', 'CLOTHING', 'DECOR', 'GAMES', 'BOOKS', 'OTHER']
 export const VEHICLES = ['CAR', 'VAN', 'SMALL_TRUCK', 'LARGE_TRUCK', 'HAND_CARRY']
@@ -189,7 +190,7 @@ export async function vendors(ctx) {
         const report = await api('POST', `${ctx.base}/vendors/import`, data, { idem: commit })
         if (commit) { close(); return run(async () => {}, `Imported ${report.created.length} vendor(s)`) }
         show(report)
-      } catch (error) { if (error.details?.rows) show(error.details); else toast(error.message, true) }
+      } catch (error) { if (error.details?.rows) show(error.details); else toast(explain(error), true) }
     }
     const show = (r) => out.replaceChildren(
       h('p', null, `${r.row_count} row(s), ${r.valid_count} valid, ${r.errors.length} problem(s).`),
@@ -304,7 +305,7 @@ export async function allocation(ctx) {
           if (!confirm('Finalise the allocation? It cannot be undone.')) return
           run(() => api('POST', `${ctx.base}/allocations/finalize`, { candidate_id: candidate.candidate_id, expected_revision: candidate.base_revision, excluded_vendors: reasons.map(([id, input]) => ({ vendor_id: id, reason: input.value })) }, { idem: true }), 'Allocation finalised', b)
         }, 'solid'))
-    } catch (error) { toast(error.message, true) } finally { button.disabled = false }
+    } catch (error) { toast(explain(error), true) } finally { button.disabled = false }
   }
   return h('div', { class: 'stack' },
     page('Stall allocation', `${confirmed.length} confirmed vendor(s). Matching fits as many vendors as possible; ties are broken by the seed so a run can be repeated.`),

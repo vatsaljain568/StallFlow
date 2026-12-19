@@ -89,7 +89,8 @@ dialog::backdrop{background:rgba(26,40,87,.55)}
 .toasts{position:fixed;right:16px;top:16px;z-index:20;display:flex;flex-direction:column;gap:8px;max-width:420px}
 .toast{background:var(--card);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--green);padding:12px 16px;font-weight:600}
 .toast.bad{box-shadow:5px 5px 0 var(--red)}
-.pill{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:15}
+/* Kept to the corner so it does not cover what is being read. */
+.pill{position:fixed;right:10px;bottom:86px;z-index:15;font-size:12px;padding:6px 10px;min-height:0}
 .plan{background:var(--card);border:1px solid rgba(35,53,107,.45);overflow-x:auto}
 .plan svg{display:block;min-width:640px;width:100%}
 .venue{background:var(--card);border:2px solid var(--ink);width:100%;height:auto;display:block;touch-action:none}
@@ -108,3 +109,12 @@ html.busy::before{content:'';position:fixed;top:0;left:0;height:4px;width:40%;z-
 @keyframes boot{to{transform:translateY(-10px)}}
 @keyframes busy{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){.boot img{animation:none}html.busy::before{animation:none;width:100%}}
+
+[aria-invalid=true]{border-color:var(--red)!important;outline:2px solid var(--red)}
+small.err{color:var(--red);font-weight:600}
+
+/* Movement buttons sit low on the right, clear of the view. */
+.sky .moves{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
+.sky .moves .btn{padding:5px 9px;min-height:0;font-size:12px;background:var(--card)}
+.sky .moves[hidden]{display:none}
+.sky .caption{bottom:48px}

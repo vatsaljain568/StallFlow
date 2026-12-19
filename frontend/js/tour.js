@@ -35,6 +35,6 @@ export async function tour() {
   return h('div', null,
     h('header', { class: 'top' }, brand('index.html'), h('a', { class: 'btn', style: 'color:var(--card);border-color:var(--card)', href: mine ? '#/o' : '#/signin' }, mine ? 'Your events' : 'Organiser sign in')),
     h('main', { class: 'main stack', style: 'margin:0 auto' }, h('div', null, h('h1', null, 'Fly over the ground'),
-      h('p', { class: 'muted' }, `${mine ? `${mine.name}, your published venue.` : 'A sample layout. Your vendors get this view of your own published venue.'} Pick a zone or a stall, drag to turn, scroll to zoom.`)),
+      h('p', { class: 'muted' }, `${mine ? `${mine.name}, your published venue.` : 'A sample layout. Your vendors get this view of your own published venue.'} Pick a zone or a stall, drag to turn, Shift-drag or the arrows to move, scroll to zoom.`)),
       scene3d(mine?.venue || sample(), { zones: mine?.zones || zones })))
 }

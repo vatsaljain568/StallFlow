@@ -81,7 +81,7 @@ export function scene3d(layout, { zones = [], colour, focus, zone } = {}) {
   for (let z = 3; z < D; z += 3) { post(0, z, 1, '#5a3e2b', 0.08); post(W, z, 1, '#5a3e2b', 0.08) }
 
   // ── camera ──
-  const canvas = h('canvas', { tabindex: '0', role: 'img', 'aria-label': 'Drone view of the venue. Use arrow keys to turn and plus or minus to zoom; the plain view shows the same layout flat.' })
+  const canvas = h('canvas', { tabindex: '0', role: 'img', 'aria-label': 'Drone view of the venue. Arrow keys turn, W A S D move, plus or minus zoom; the plain view shows the same layout flat.' })
   const info = h('div', { class: 'flat small', hidden: true })
   const counter = h('button', { type: 'button', class: 'btn sm', hidden: true }, 'Look out from the counter')
   const fly = (to, ms = 1400) => {
@@ -196,12 +196,24 @@ export function scene3d(layout, { zones = [], colour, focus, zone } = {}) {
   // ── input ──
   let drag = null
   const stop = () => { flight = null }
-  canvas.addEventListener('pointerdown', (e) => { stop(); drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId) })
+  // Slide over the ground in straight lines, in the direction the camera is facing.
+  let moving = false // what a plain drag does: turn the view, or move across it
+  const slide = (right, forward) => {
+    stop()
+    const sin = Math.sin(cam.yaw), cos = Math.cos(cam.yaw)
+    cam.x = Math.max(-W * 0.25, Math.min(W * 1.25, cam.x + right * cos + forward * sin))
+    cam.z = Math.max(-D * 0.25, Math.min(D * 1.25, cam.z + right * sin - forward * cos))
+    dirty = true
+  }
+  const nudge = (right, forward) => slide(right * cam.dist * 0.08, forward * cam.dist * 0.08)
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+  canvas.addEventListener('pointerdown', (e) => { stop(); drag = { x: e.clientX, y: e.clientY, moved: 0, slide: moving || e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId) })
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
-    cam.yaw += dx * 0.006; cam.pitch = Math.max(0.03, Math.min(1.45, cam.pitch + dy * 0.004))
-    drag = { x: e.clientX, y: e.clientY, moved: drag.moved + Math.abs(dx) + Math.abs(dy) }; dirty = true
+    if (drag.slide) { const k = (cam.dist * 1.1) / canvas.clientWidth; slide(-dx * k, dy * k) }
+    else { cam.yaw += dx * 0.006; cam.pitch = Math.max(0.03, Math.min(1.45, cam.pitch + dy * 0.004)) }
+    drag = { ...drag, x: e.clientX, y: e.clientY, moved: drag.moved + Math.abs(dx) + Math.abs(dy) }; dirty = true
   })
   canvas.addEventListener('pointerup', (e) => {
     const tap = drag && drag.moved < 6
@@ -216,6 +228,8 @@ export function scene3d(layout, { zones = [], colour, focus, zone } = {}) {
   canvas.addEventListener('keydown', (e) => {
     const step = { ArrowLeft: () => { cam.yaw -= 0.1 }, ArrowRight: () => { cam.yaw += 0.1 }, ArrowUp: () => { cam.pitch = Math.min(1.45, cam.pitch + 0.08) }, ArrowDown: () => { cam.pitch = Math.max(0.03, cam.pitch - 0.08) } }[e.key]
     if (step) { stop(); step(); dirty = true; e.preventDefault() }
+    const move = { w: [0, 1], s: [0, -1], a: [-1, 0], d: [1, 0] }[e.key.toLowerCase()]
+    if (move) { nudge(...move); e.preventDefault() }
     if (e.key === '+' || e.key === '=') zoom(0.9)
     if (e.key === '-') zoom(1.1)
   })
@@ -224,11 +238,16 @@ export function scene3d(layout, { zones = [], colour, focus, zone } = {}) {
   const toggle = h('button', { type: 'button', class: 'btn sm' }, 'Plain view')
   toggle.addEventListener('click', () => {
     plain = !plain; toggle.textContent = plain ? '3D view' : 'Plain view'; dirty = true
+    root.querySelector('.moves').hidden = plain
     stage.replaceChildren(plain ? planSvg(layout, { fill: (e) => (e.kind === 'STALL' ? colour?.(e) || (e.id === focus ? '#e8792b' : KINDS.STALL) : null) }) : canvas)
   })
   const button = (label, fn) => h('button', { type: 'button', class: 'btn sm', onclick: fn }, label)
   const stallList = h('select', { 'aria-label': 'Fly to a stall', 'data-filter': true, style: 'width:auto', onchange: (e) => { const s = stalls.find((x) => x.id === e.target.value); if (s) select(s) } }, h('option', { value: '' }, 'Fly to a stall…'), [...stalls].sort((a, b) => String(a.code).localeCompare(String(b.code))).map((e) => h('option', { value: e.id }, e.code)))
-  const root = h('div', { class: 'sky' }, stage, h('div', { class: 'over' }, button('Whole ground', overview), button('Replay drone shot', drone), stallList, toggle), h('div', { class: 'caption' }, info, counter))
+  const mode = button('Drag: turn', () => { moving = !moving; mode.textContent = moving ? 'Drag: move' : 'Drag: turn' })
+  const arrows = [['←', 'Move left', -1, 0], ['↑', 'Move forward', 0, 1], ['↓', 'Move back', 0, -1], ['→', 'Move right', 1, 0]]
+    .map(([text, label, x, z]) => h('button', { type: 'button', class: 'btn sm', 'aria-label': label, title: label, onclick: () => nudge(x, z) }, text))
+  const root = h('div', { class: 'sky' }, stage, h('div', { class: 'over' }, button('Whole ground', overview), button('Replay drone shot', drone), stallList, toggle),
+    h('div', { class: 'moves', role: 'group', 'aria-label': 'Move the view' }, mode, arrows), h('div', { class: 'caption' }, info, counter))
 
   function loop(now) {
     if (!canvas.isConnected) { if (seen && !root.isConnected) return } else seen = true

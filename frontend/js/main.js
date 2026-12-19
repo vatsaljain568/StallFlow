@@ -143,6 +143,7 @@ function startPolling(ctx) {
 }
 
 function changed() {
+  if (current?.quiet?.()) return
   const busy = current?.dirty || current?.hold?.() || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)
   if (!busy) return render(true)
   if (!document.querySelector('.pill')) {
@@ -151,7 +152,8 @@ function changed() {
   }
 }
 
-onRefresh(() => render(true))
+// The page is about to be fresh, so there is nothing left to offer.
+onRefresh(() => { document.querySelector('.pill')?.remove(); return render(true) })
 window.addEventListener('hashchange', () => {
   document.querySelectorAll('dialog,.pill').forEach((d) => d.remove())
   if (!/^#\/(o\/e|v|h)/.test(location.hash)) stopPolling()
