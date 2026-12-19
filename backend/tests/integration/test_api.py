@@ -2,7 +2,6 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from tests.conftest import UNREACHABLE_URL, make_settings
-from tests.unit.test_config import PRODUCTION
 
 
 def test_liveness(client):
@@ -61,14 +60,3 @@ def test_unhandled_error_hides_details(settings):
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "INTERNAL_ERROR"
     assert "internal detail" not in response.text
-
-
-def test_test_client_is_served_locally(client):
-    response = client.get("/test-client/")
-    assert response.status_code == 200
-    assert "StallFlow test client" in response.text
-
-
-def test_test_client_is_not_served_in_production():
-    with TestClient(create_app(make_settings(**PRODUCTION))) as client:
-        assert client.get("/test-client/").status_code == 404

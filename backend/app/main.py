@@ -1,11 +1,9 @@
 import logging
 import secrets
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.api import health
 from app.core.config import Settings
@@ -29,7 +27,6 @@ from app.modules.venue.router import router as venue_router
 from app.modules.venue.templates import router as templates_router
 
 API_PREFIX = "/api/v1"
-TEST_CLIENT = Path(__file__).resolve().parents[2] / "test-client"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -80,6 +77,4 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         analytics_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
-    if not settings.is_production and TEST_CLIENT.is_dir():
-        app.mount("/test-client", StaticFiles(directory=TEST_CLIENT, html=True))
     return app

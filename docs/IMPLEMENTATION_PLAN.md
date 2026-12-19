@@ -184,4 +184,4 @@ Demonstrate:
 - Relevant positive, negative and concurrency tests run and pass; documentation reflects real behaviour.
 - Full core flow reproducible from synthetic seed against the deployed API.
 - AWS usage, limitations and benchmark methodology accurately documented. Any feature not ready is explicitly marked as incomplete, not mocked as successful.
-- Frontend work follows AGENTS.md: each task may extend the basic `test-client/` for the features it delivers; the final frontend starts only once the team provides its design document.
+- Frontend work follows AGENTS.md: the web app is in `frontend/` and covers only what the backend delivers.
