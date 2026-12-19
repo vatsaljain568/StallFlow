@@ -235,6 +235,15 @@ def call(session: Session, event: Event, vendor: Vendor, schedule_id, principal)
     set_status(vendor, "CALLED")
     session.flush()
     changed(session, event, "VENDOR_CALLED")
+    session.add(
+        Notification(
+            event_id=event.id,
+            subject_type="VENDOR",
+            subject_id=vendor.id,
+            kind="CALLED",
+            payload={"message": f"You are called. Drive to bay {bay.code} now."},
+        )
+    )
     audit(session, principal, event.id, "vendor.called", vendor.id, operation_id=str(op.id))
     return operation_view(session, op)
 

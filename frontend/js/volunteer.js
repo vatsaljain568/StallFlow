@@ -6,8 +6,10 @@ import { updatesView, accountView } from './shared.js'
 
 const tasksOf = (ctx, state) => all(`${ctx.base}/volunteers/${ctx.id}/tasks${state ? `?state=${state}` : ''}`)
 const title = (t) => (t.type === 'UNLOADING' ? `Unload ${t.vendor_name} at ${t.bay_code}` : `${words(t.category)} help for ${t.vendor_name}`)
+// A released hold is a finished job, not something the volunteer lost.
+const stateChip = (t) => (t.validity === 'STALE' ? chip('STALE') : t.state === 'RELEASED' ? chip('DONE', 'Finished') : chip(t.state))
 const card = (t) => h('a', { class: 'card stack', style: 'text-decoration:none;gap:6px', href: `#/h/task/${t.task_id}` },
-  h('div', { class: 'row between' }, h('h3', null, title(t)), chip(t.validity === 'STALE' ? 'STALE' : t.state)),
+  h('div', { class: 'row between' }, h('h3', null, title(t)), stateChip(t)),
   h('div', { class: 'muted' }, t.start_at ? `${time(t.start_at)}${t.end_at ? ` to ${time(t.end_at)}` : ''} · stall ${t.stall_code || '—'}` : `Stall ${t.stall_code || '—'}`))
 
 export async function home(ctx) {
@@ -36,7 +38,7 @@ export async function task(ctx) {
   const live = request && ['ASSIGNED', 'IN_PROGRESS'].includes(request.state) && ['RESERVED', 'ACTIVE'].includes(t.state)
   const send = (heading, path, key, done) => () => ask(heading, [[key, 'Message', 'textarea', { required: true, full: true }]], heading, (v) => run(() => api('POST', `${ctx.base}/assistance/${request.id}/${path}`, v, { idem: true }), done))
   return [h('a', { href: '#/h/tasks' }, 'Back to my tasks'), h('h1', null, title(t)),
-    h('div', { class: 'card' }, h('dl', { class: 'kv' }, h('dt', null, 'Vendor'), h('dd', null, t.vendor_name), h('dt', null, 'Stall'), h('dd', null, t.stall_code || '—'), h('dt', null, t.type === 'UNLOADING' ? 'Loading bay' : 'Priority'), h('dd', null, t.type === 'UNLOADING' ? t.bay_code : words(t.priority)), h('dt', null, 'When'), h('dd', null, t.start_at ? time(t.start_at) : '—'), h('dt', null, 'State'), h('dd', null, words(t.state)))),
+    h('div', { class: 'card' }, h('dl', { class: 'kv' }, h('dt', null, 'Vendor'), h('dd', null, t.vendor_name), h('dt', null, 'Stall'), h('dd', null, t.stall_code || '—'), h('dt', null, t.type === 'UNLOADING' ? 'Loading bay' : 'Priority'), h('dd', null, t.type === 'UNLOADING' ? t.bay_code : words(t.priority)), h('dt', null, 'When'), h('dd', null, t.start_at ? time(t.start_at) : '—'), h('dt', null, 'State'), h('dd', null, t.state === 'RELEASED' ? (request && ['RESOLVED', 'CANCELLED'].includes(request.state) ? words(request.state) : 'Finished') : words(t.state)))),
     t.type === 'UNLOADING' ? h('p', null, 'Meet the vendor at the bay and help them unload. Staff confirm the start and finish; there is nothing to press here.') : h('p', null, t.description),
     request?.notes?.length > 0 && h('div', { class: 'flat' }, h('b', null, 'Notes'), request.notes.map((n) => h('div', null, `${time(n.created_at)} ${n.note}`))),
     live && h('div', { class: 'stack' }, request.state === 'ASSIGNED' && btn('I’ve started', (b) => run(() => api('POST', `${ctx.base}/assistance/${request.id}/start`, {}, { idem: true }), 'Marked in progress', b), 'go wide'),

@@ -1,6 +1,6 @@
 // Live-day organiser screens: plan, gate, disruptions, help, analytics, notifications.
 import { api, all } from './api.js'
-import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, reload, toast, fieldset, words, when, time, rupees, toInput } from './ui.js'
+import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, explain, fieldset, words, when, time, rupees, toInput } from './ui.js'
 import { planSvg } from './plan.js'
 import { timeline } from './timeline.js'
 import { scene3d } from './venue3d.js'
@@ -42,7 +42,7 @@ export async function schedule(ctx) {
         try {
           const made = await api('POST', `${ctx.base}/schedules/manual-proposal`, { expected_revision: ctx.event.planning_revision, base_schedule_id: detail.id, changes: [{ vendor_id: a.vendor_id, ...f.read(), volunteer_ids: boxes.filter((x) => x.checked).map((x) => x.value) }] })
           close(); ctx.go(ctx.link(`schedule/${made.id || made.schedule_id}`))
-        } catch (error) { toast(error.message, true); b.disabled = false }
+        } catch (error) { toast(explain(error), true); b.disabled = false }
       }, 'solid'))
   }
 
@@ -201,7 +201,7 @@ export async function assistance(ctx) {
     res.items.length ? res.items.map((r) => h('div', { class: 'card stack' },
       h('div', { class: 'row between' }, h('h3', null, `${r.vendor_name}: ${words(r.category)}`), h('div', { class: 'row' }, chip(r.priority), chip(r.state))),
       h('p', null, r.description),
-      h('p', { class: 'small muted' }, `${when(r.created_at)} · ${r.assignments.map((a) => `${a.name} (${words(a.state).toLowerCase()})`).join(', ') || r.queue_reason && words(r.queue_reason) || 'Nobody assigned'}${r.resolution_note ? ` · ${r.resolution_note}` : ''}`),
+      h('p', { class: 'small muted' }, `${when(r.created_at)} · ${r.assignments.map((a) => `${a.name} (${words(a.state).toLowerCase()})`).join(', ') || r.queue_reason && words(r.queue_reason) || (['RESOLVED', 'CANCELLED'].includes(r.state) ? words(r.state) : 'Nobody assigned')}${r.resolution_note ? ` · ${r.resolution_note}` : ''}`),
       h('div', { class: 'row' },
         r.state === 'OPEN' && [btn('Choose volunteers', () => assign(r), 'solid sm'), btn('Auto-assign', () => post(r, 'auto-assign', {}, 'Checked for free helpers'), 'sm')],
         r.state === 'ASSIGNED' && btn('Mark started', () => post(r, 'start', {}, 'In progress'), 'sm solid'),
@@ -210,22 +210,11 @@ export async function assistance(ctx) {
         btn('Notes', () => notes(r), 'sm')))) : empty('No help requests'))
 }
 
-// ── Analytics and benchmark ──
+// ── Analytics ──
 export async function analytics(ctx) {
-  const [a, runs] = await Promise.all([api('GET', `${ctx.base}/analytics`), ctx.event.is_synthetic ? api('GET', `${ctx.base}/benchmark`) : { items: [] }])
-  const latest = runs.items[0]
-  const result = latest ? await api('GET', `${ctx.base}/benchmark/${latest.run_id}`) : null
+  const a = await api('GET', `${ctx.base}/analytics`)
   const mins = (m) => (m?.mean == null ? '—' : `${Math.round(m.mean)} min`)
   const pct = (v) => (v == null ? 'No data' : `${v}%`)
-  if (latest && ['QUEUED', 'RUNNING'].includes(latest.status)) setTimeout(() => location.hash.includes('/analytics') && reload(), 5000)
-  const download = async () => {
-    const blob = await api('GET', `${ctx.base}/benchmark/${latest.run_id}/export.csv`, null, { raw: true })
-    h('a', { href: URL.createObjectURL(blob), download: `benchmark-${latest.seed}.csv` }).click()
-  }
-  // The server says which policy did better on each measure, including where the optimiser did worse.
-  const comparison = () => h('div', { class: 'stack' },
-    table(['Measure', 'First come, first served', 'Optimiser', 'Better'], result.results.comparison.map((m) => [words(m.metric), m.fcfs ?? '—', m.cp_sat ?? '—', m.better === 'TIE' ? 'Tie' : m.better === 'FCFS' ? 'First come' : 'Optimiser'])),
-    h('p', { class: 'small muted' }, `After a bay closure, over ${result.results.parameters.vendors} synthetic vendors, ${result.results.parameters.bays} bays and ${result.results.parameters.helpers} helpers. ${result.results.notes.join(' ')}`))
   return h('div', { class: 'stack' },
     page('Analytics', 'Actual figures come from times recorded on the ground; forecasts come from the published plan. They are kept apart.'),
     h('h2', null, 'Actual so far'),
@@ -236,13 +225,7 @@ export async function analytics(ctx) {
     h('h2', null, 'Forecast from the published plan'),
     h('div', { class: 'grid' }, stat(`${a.projected.on_time_count}/${a.projected.denominator}`, 'forecast ready by opening'), stat(a.projected.late_count, 'forecast late'), stat(a.projected.unscheduled_count, 'without a slot'), stat(a.unresolved.disruption_count, 'disruptions'), stat(a.schedule.replans, 'replans')),
     h('h2', null, 'Assistance and premium'),
-    h('div', { class: 'grid' }, stat(a.assistance.request_count, 'requests'), stat(a.assistance.resolved_count, 'resolved'), stat(a.assistance.request_count ? `${Math.round(100 * a.assistance.resolved_count / a.assistance.request_count)}%` : '—', 'resolution rate'), stat(mins(a.assistance.resolution_min), 'average time to resolve'), stat(a.premium ? rupees(a.premium.confirmed_paise) : 'No auction', 'premium confirmed (simulated)')),
-    h('h2', null, 'First come, first served against the optimiser'),
-    !ctx.event.is_synthetic ? h('div', { class: 'note blue' }, 'Benchmarks run only on synthetic demo events.') : h('div', { class: 'card stack' },
-      h('p', null, 'Runs both policies on the same synthetic arrivals, bays, helpers and disruptions with a fixed seed, including cases where the optimiser does worse.'),
-      form([['seed', 'Seed', 'number', { value: 1, min: 0 }]], 'Run benchmark', async (v) => { await run(() => api('POST', `${ctx.base}/benchmark`, { seed: v.seed ?? 1, scenario: 'DEFAULT' }), 'Benchmark queued') }),
-      latest && h('div', { class: 'row' }, chip(latest.status), h('span', null, `Seed ${latest.seed} · ${when(latest.created_at)}`), latest.status === 'DONE' && btn('Download CSV', download, 'sm')),
-      latest?.status === 'DONE' && comparison()))
+    h('div', { class: 'grid' }, stat(a.assistance.request_count, 'requests'), stat(a.assistance.resolved_count, 'resolved'), stat(a.assistance.request_count ? `${Math.round(100 * a.assistance.resolved_count / a.assistance.request_count)}%` : '—', 'resolution rate'), stat(mins(a.assistance.resolution_min), 'average time to resolve'), stat(a.premium ? rupees(a.premium.confirmed_paise) : 'No auction', 'premium confirmed (simulated)')))
 }
 
 export async function notifications(ctx) {

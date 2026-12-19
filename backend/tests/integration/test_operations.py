@@ -190,6 +190,17 @@ def test_an_occupied_bay_cannot_be_given_to_a_second_vendor(api):
     assert current_vendor(api, event, second)["status"] == "WAITING"
 
 
+def test_calling_a_vendor_tells_them_which_bay(api):
+    event, (vendor,), _, _ = live(api)
+    client, headers = participant(api, event, "VENDOR", vendor)
+    client.post(url(event, f"/vendors/{vendor}/check-in"), json={}, headers=headers)
+    assert call(api, event, vendor).status_code == 200
+    assert call(api, event, vendor).status_code == 200  # a repeat tells them nothing twice
+    notes = client.get(url(event, "/notifications")).json()["items"]
+    (called,) = [n for n in notes if n["kind"] == "CALLED"]
+    assert called["payload"]["message"] == "You are called. Drive to bay B1 now."
+
+
 def test_a_stale_or_wrong_plan_cannot_authorise_a_call(api):
     event, (vendor,), _, _ = live(api)
     client, headers = participant(api, event, "VENDOR", vendor)

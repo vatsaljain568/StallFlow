@@ -128,14 +128,11 @@ export async function inviteLink(ctx, type, id, name) {
   const link = `${location.origin}${location.pathname}#/invite/${made.token}`
   const input = h('input', { readonly: true, value: link, onfocus: (e) => e.target.select() })
   const message = `Hi ${name}, here is your link for ${ctx.event.name}. Open it on your phone. It works only once: ${link}`
-  // Phones open their share sheet. Where there is none, the message is copied to paste into any app.
-  const share = async () => {
-    if (navigator.share) return navigator.share({ text: message }).catch((e) => { if (e.name !== 'AbortError') throw e })
-    await navigator.clipboard.writeText(message)
-    toast('Message copied. Paste it into WhatsApp or SMS.')
-  }
+  // Sharing is for phones, which have a share sheet; on a computer, copy the link.
+  const phone = Boolean(navigator.share) && matchMedia('(pointer: coarse)').matches
+  const share = () => navigator.share({ text: message }).catch((e) => { if (e.name !== 'AbortError') toast('Sharing did not work. Use Copy link instead.', true) })
   modal(`Invitation for ${name}`, h('p', null, 'This link is shown once and works once. Send it privately; make a new one if it is lost.'), input,
-    h('div', { class: 'row' }, btn('Share', share, 'go'), btn('Copy link', async () => { await navigator.clipboard.writeText(link); toast('Link copied') }, 'solid'), h('span', { class: 'muted small' }, `Expires ${when(made.expires_at)}`)))
+    h('div', { class: 'row' }, phone && btn('Share', share, 'go'), btn('Copy link', async () => { await navigator.clipboard.writeText(link); toast('Link copied') }, 'solid'), h('span', { class: 'muted small' }, `Expires ${when(made.expires_at)}`)))
 }
 
 export async function vendors(ctx) {
@@ -151,7 +148,7 @@ export async function vendors(ctx) {
       h('div', null, btn(v.name, () => detail(v), 'link'), h('div', { class: 'small muted', style: 'padding-left:8px' }, words(v.category))),
       v.required_width_m ? `${v.required_width_m} × ${v.required_length_m} m${v.requires_electricity ? ', power' : ''}${v.requires_water ? ', water' : ''}` : chip('DRAFT', 'Incomplete'),
       h('div', null, words(v.vehicle_type), h('div', { class: 'small muted' }, when(v.eta_at))),
-      stall[v.id] || '—', chip(v.status),
+      stall[v.id] || '—', !open && v.status === 'CONFIRMED' ? h('div', null, chip('DECLINED', 'No stall'), h('div', { class: 'small muted' }, v.exclusion_reason || 'No compatible stall')) : chip(v.status),
       slot[v.id] ? chip(slot[v.id].validity === 'STALE' ? 'STALE' : slot[v.id].classification) : '—']), 'No vendors match'))
 
   function detail(v) {
@@ -161,7 +158,7 @@ export async function vendors(ctx) {
     const live = mine.find((i) => !i.revoked_at)
     const editable = open ? null : ['contact_name', 'contact_phone', 'notes']
     const close = modal(v.name,
-      h('div', { class: 'row' }, chip(v.status), stall[v.id] && h('span', null, `Stall ${stall[v.id]}`), v.exclusion_reason && h('span', { class: 'muted' }, v.exclusion_reason)),
+      h('div', { class: 'row' }, !open && v.status === 'CONFIRMED' ? chip('DECLINED', 'No stall') : chip(v.status), stall[v.id] && h('span', null, `Stall ${stall[v.id]}`), v.exclusion_reason && h('span', { class: 'muted' }, v.exclusion_reason)),
       h('div', { class: 'row' },
         canInvite && btn(mine.length ? 'New invitation link' : 'Invitation link', () => { close(); run(() => inviteLink(ctx, 'VENDOR', v.id, v.name)) }, 'go'),
         live && btn('Revoke access', (b) => run(() => api('POST', `${ctx.base}/invitations/${live.id}/revoke`, { revoke_sessions: true }), 'Access revoked', b)),

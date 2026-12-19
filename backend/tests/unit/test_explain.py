@@ -31,22 +31,22 @@ def change(old, new, old_helpers=(), new_helpers=()):
 def test_a_move_says_from_where_to_where_and_why():
     old = row(B1, validity="STALE", stale="BAY_CLOSED")
     assert change(old, row(B2, at(5, 10))) == (
-        "Moved from Bay B1 at 10:00 to Bay B2 at 10:40 because the loading bay is closed."
+        "Moved from Bay B1 at 10:00 am to Bay B2 at 10:40 am because the loading bay is closed."
     )
 
 
 def test_a_move_nobody_forced_says_it_made_room_for_others():
     assert change(row(B1), row(B1, at(5, 10))) == (
-        "Unloading at Bay B1 moved from 10:00 to 10:40 to fit other changes."
+        "Unloading at Bay B1 moved from 10:00 am to 10:40 am to fit other changes."
     )
 
 
 def test_new_lost_and_helper_only_changes():
-    assert change(None, row(B1)) == "Given a slot at Bay B1 at 10:00."
+    assert change(None, row(B1)) == "Given a slot at Bay B1 at 10:00 am."
     lost = row(None, reasons=["NO_COMPATIBLE_BAY"])
     assert change(row(B1), lost) == "No open loading bay can take this vehicle."
     helpers = change(row(B1), row(B1), old_helpers=["a"], new_helpers=["b"])
-    assert helpers == "Helpers changed for the slot at Bay B1 at 10:00 to fit other changes."
+    assert helpers == "Helpers changed for the slot at Bay B1 at 10:00 am to fit other changes."
     assert change(row(B1), row(B1)) is None
 
 

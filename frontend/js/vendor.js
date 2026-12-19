@@ -11,6 +11,10 @@ const allocationOf = async (ctx) => (await api('GET', `${mine(ctx)}/allocation`)
 const scheduleOf = (ctx) => api('GET', `${mine(ctx)}/schedule`)
 const post = (ctx, path, body, done, button) => run(() => api('POST', `${mine(ctx)}/${path}`, body, { idem: true }), done, button)
 const before = (ctx) => ['DRAFT', 'ONBOARDING'].includes(ctx.event.stage)
+const NEEDED = ['required_width_m', 'required_length_m', 'requires_electricity', 'requires_water', 'vehicle_type', 'eta_at']
+const complete = (v) => NEEDED.every((k) => v[k] != null)
+// "Confirmed" only means they said yes; say where the stall stands.
+const standing = (ctx, v) => (v.status !== 'CONFIRMED' ? words(v.status) : !before(ctx) ? 'No stall' : complete(v) ? 'Waiting for a stall' : 'Confirmed')
 const link = (to, label, cls = 'btn') => h('a', { class: cls, href: `#/v/${to}` }, label)
 
 export async function home(ctx) {
@@ -27,7 +31,9 @@ export async function home(ctx) {
       DECLINED: ['You declined', 'Ask the organiser if this has changed.'],
       CANCELLED: ['You cancelled', v.exclusion_reason || 'Your participation has ended.'],
       NO_SHOW: ['Marked as not arrived', 'Talk to the organiser at the gate.'],
-      CONFIRMED: ['Complete your needs', v.exclusion_reason || (before(ctx) ? 'Stalls are matched from what you tell us.' : 'Waiting for a stall.'), 'needs', 'My needs'],
+      CONFIRMED: !before(ctx) ? ['No stall for you', v.exclusion_reason || 'No stall could be matched to your needs. Ask the organiser.', 'needs', 'My needs']
+        : complete(v) ? ['Waiting for a stall', 'Your needs are saved. Your stall appears here once the organiser allocates stalls.', 'needs', 'Change my needs']
+          : ['Complete your needs', 'Stalls are matched from what you tell us.', 'needs', 'My needs'],
       ALLOCATED: [`Stall ${allocation?.stall_code || ''} is yours`, 'Your unloading time appears when the organiser publishes the plan.', 'stall', 'See my stall'],
       SCHEDULED: a?.unload_start_at ? [`Arrive by ${time(a.recommended_arrival_at)}`, `Unload at bay ${a.bay_code} from ${time(a.unload_start_at)}. Check in when you reach the venue.`, 'arrival', 'I’m at the venue'] : ['Waiting for a time', a?.explanation || 'The organiser is replanning.', 'schedule', 'My schedule'],
       WAITING: ['You’re checked in', 'Stay near the waiting area until you are called.', 'arrival', 'My progress'],
@@ -38,7 +44,7 @@ export async function home(ctx) {
     }[v.status] || [words(v.status), '']
     action = h('div', { class: 'act stack' }, h('h2', null, title), h('p', null, text), to && link(to, label, 'btn solid wide'))
   }
-  return [h('div', { class: 'hero stack', style: 'gap:6px' }, h('div', { class: 'small', style: 'opacity:.75' }, ctx.event.location), h('h2', null, ctx.event.name), h('div', null, `Opens ${when(ctx.event.opening_at)}`), h('div', null, h('span', { class: 'chip' }, words(v.status)))),
+  return [h('div', { class: 'hero stack', style: 'gap:6px' }, h('div', { class: 'small', style: 'opacity:.75' }, ctx.event.location), h('h2', null, ctx.event.name), h('div', null, `Opens ${when(ctx.event.opening_at)}`), h('div', null, h('span', { class: 'chip' }, standing(ctx, v)))),
     action,
     h('div', { class: 'stack', style: 'gap:8px' }, link('needs', 'My needs'), ctx.event.stage === 'ONBOARDING' && link('bids', 'Premium stall bidding'), link('requests', 'My help requests'), link('account', 'Account and sign out'))]
 }
@@ -163,7 +169,7 @@ export async function requests(ctx) {
   const send = (title, path, key, r, done) => () => ask(title, [[key, 'Message', 'textarea', { required: true, full: true }]], title, (v) => run(() => api('POST', `${ctx.base}/assistance/${r.id}/${path}`, v, { idem: true }), done))
   return [h('h1', null, 'My requests'), ctx.event.stage === 'OPEN' && link('help', 'New request', 'btn go wide'),
     items.length ? items.map((r) => h('div', { class: 'card stack', style: 'gap:8px' }, h('div', { class: 'row between' }, h('h3', null, words(r.category)), chip(r.state)),
-      h('p', null, r.description), h('p', { class: 'small muted' }, r.assignments.length ? `Helping: ${r.assignments.map((a) => a.name).join(', ')}` : r.queue_reason ? words(r.queue_reason) : 'Waiting for the organiser'),
+      h('p', null, r.description), h('p', { class: 'small muted' }, r.assignments.length ? `Helping: ${r.assignments.map((a) => a.name).join(', ')}` : r.state === 'RESOLVED' ? 'Done' : r.state === 'CANCELLED' ? 'Cancelled' : r.queue_reason ? words(r.queue_reason) : 'Waiting for the organiser'),
       r.resolution_note && h('p', null, `Resolved: ${r.resolution_note}`),
       h('div', { class: 'row' }, ['OPEN', 'ASSIGNED'].includes(r.state) && btn('Cancel', send('Cancel request', 'cancel', 'reason', r, 'Request cancelled'), 'sm danger'), r.state !== 'CANCELLED' && btn('Send feedback', send('Send feedback', 'feedback', 'description', r, 'Feedback sent'), 'sm')))) : empty('No requests', ctx.event.stage === 'OPEN' ? null : 'Help requests open with the event.')]
 }

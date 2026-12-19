@@ -67,7 +67,8 @@ def change(old, old_helpers, new, new_helpers, bays: dict, zone: str) -> str | N
     """One sentence on how a vendor's slot differs from the live one, or None if it does not."""
 
     def time(moment):
-        return moment.astimezone(ZoneInfo(zone)).strftime("%H:%M")
+        local = moment.astimezone(ZoneInfo(zone))
+        return local.strftime("%I:%M %p").lstrip("0").lower()
 
     def place(row):
         return f"Bay {bays.get(row.bay_id, '?')} at {time(row.unload_start_at)}"
