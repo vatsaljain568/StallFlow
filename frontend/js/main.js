@@ -31,6 +31,8 @@ async function render(keepScroll) {
   const mine = ++ticket
   const [section = '', ...rest] = location.hash.replace(/^#\/?/, '').split('/')
   const scroll = keepScroll ? window.scrollY : 0
+  // Show the top bar only if opening a page takes a moment; background refreshes stay silent.
+  const slow = keepScroll ? null : setTimeout(() => mine === ticket && document.documentElement.classList.add('busy'), 250)
   try {
     let shell
     if (section === 'signin') shell = await signIn(context())
@@ -49,6 +51,9 @@ async function render(keepScroll) {
     root.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'card stack' },
       h('h2', null, 'Something went wrong'), h('p', null, explain(error)),
       h('div', { class: 'row' }, btn('Try again', () => render(), 'solid'), h('a', { class: 'btn', href: '#/o' }, 'My events')))))
+  } finally {
+    clearTimeout(slow)
+    if (mine === ticket) document.documentElement.classList.remove('busy')
   }
 }
 
