@@ -210,6 +210,23 @@ def test_zones_are_scoped_to_the_event(api):
     assert listed == [{"id": zone_id, "event_id": event["id"], "name": "South"}]
 
 
+def test_a_zone_takes_any_number_of_general_volunteers(api):
+    event, other = api.event(), api.event()
+    one, two, three = [api.subject(event["id"], "VOLUNTEER") for _ in range(3)]
+    stranger = api.subject(other["id"], "VOLUNTEER")
+    zones = path(event, "/zones")
+    bad = {"name": "East", "general_volunteer_ids": [stranger]}
+    assert api.http.post(zones, json=bad, headers=bearer()).status_code == 404
+    body = {"name": "East", "primary_volunteer_id": one, "general_volunteer_ids": [two, three, two]}
+    zone = api.http.post(zones, json=body, headers=bearer())
+    assert zone.status_code == 201, zone.text
+    assert zone.json()["general_volunteer_ids"] == [two, three]
+    one_zone = f"{zones}/{zone.json()['id']}"
+    changed = api.http.patch(one_zone, json={"general_volunteer_ids": []}, headers=bearer())
+    assert changed.json()["general_volunteer_ids"] == []
+    assert changed.json()["primary_volunteer_id"] == one
+
+
 def test_participant_views_and_organiser_only_routes(api):
     event = api.event()
     vendor, headers, _ = api.sign_in(event["id"], "VENDOR")

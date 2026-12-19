@@ -135,7 +135,10 @@ def assigned_volunteer(
     return {
         "zone": {"id": zone.id, "name": zone.name} if zone else None,
         "primary": contact(session, zone.primary_volunteer_id) if zone else None,
-        "backup": contact(session, zone.backup_volunteer_id) if zone else None,
+        "general": [
+            contact(session, uuid.UUID(ident))
+            for ident in (zone.general_volunteer_ids if zone else [])
+        ],
     }
 
 

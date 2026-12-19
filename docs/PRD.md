@@ -78,7 +78,7 @@ The venue may be published in DRAFT or ONBOARDING, and republished until allocat
 - Elements: stall, loading bay, entrance, exit, waiting area, food court, volunteer HQ, walkway/obstacle where required.
 - Stall: unique code, length/width, electricity/water, permitted categories, standard/premium/reserved class, zone and optional bid minimum.
 - Bay: unique code, length/width, eligible vehicle types (including `HAND_CARRY`), zone, optional operating window and active status (set in the venue builder). A blank window follows the event's setup start and load-in cutoff; the organiser can change bay hours during the event without altering geometry.
-- Zones are created by the organiser; layout elements reference them. Each zone may name a primary and a backup volunteer.
+- Zones are created by the organiser; layout elements reference them. Each zone may name one primary volunteer and any number of general volunteers.
 - Stalls, bays, entrances, exits, food courts, volunteer HQ, waiting areas and obstacles may not overlap one another (touching edges is allowed). Walkways may overlap other walkways, entrances, exits and waiting areas only.
 - Geometry version: draft, validate, publish. A draft with geometric problems is saved and returns its issues; publication is blocked until they are fixed. Check bounds, positive dimensions, illegal overlaps and unique identifiers/codes; organiser verifies access and safety. No automatic route planning or safety certification.
 - Reuse published geometry for vendor stall selection, bidding, allocation and live operations. Freeze after allocation; use closures/disruptions for runtime changes rather than altering physical geometry.
@@ -88,7 +88,7 @@ The venue may be published in DRAFT or ONBOARDING, and republished until allocat
 
 - Add vendors manually; CSV import P1. Track business/contact/category, required width/length, utilities, vehicle type, ETA/earliest availability, unloading/setup durations, helper count and notes. Only business name and category are needed to create a vendor; the organiser or vendor completes the rest, and a vendor with incomplete requirements is reported as unmatched. Business name, category and requirements can be edited until allocation is finalised; contact details and notes until the event closes. Volunteer name, phone, shift and zone are editable by the organiser.
 - Generate unique revocable invitations; share privately. Track acceptance/decline, update requirements before allocation, cancel participation with reason.
-- Add named volunteers; specify shift start/end, active status, zone, optional contact number with permission. Issue volunteer invitation; identify primary/backup zone helpers. Maintain no overlapping active assignments.
+- Add named volunteers; specify shift start/end, active status, zone, optional contact number with permission. Issue volunteer invitation; identify the primary and general zone helpers. Maintain no overlapping active assignments.
 
 ### O4. Premium stall bidding (P1; locked product module)
 
@@ -129,7 +129,7 @@ The venue may be published in DRAFT or ONBOARDING, and republished until allocat
 
 ### O9. In-event vendor assistance (P0 backend)
 
-- At opening assign named zone volunteers (groups of stalls, with primary/backup), not a guaranteed dedicated helper per vendor.
+- At opening assign named zone volunteers (groups of stalls, with a primary and general volunteers), not a guaranteed dedicated helper per vendor.
 - Assignment is organiser-triggered (manual or auto-assign). Requests that cannot be served stay visibly queued; the organiser is alerted when a volunteer becomes free. There is no automatic background assignment.
 - View all requests and monitor pending/assigned/in-progress/resolved state. Categories: electricity, water, equipment, supplies, additional staff, general assistance; fields: vendor/stall, description, priority, helper count.
 - Assign/reassign idle active volunteers; serve the entire requested count when available or explicitly show waiting. Do not double-book. An unavailable helper already working requires confirmed release before reassignment.

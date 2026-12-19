@@ -74,13 +74,13 @@ def has_stall(session: Session, event: Event, vendor: Vendor) -> bool:
 def zone_role(zone: Zone | None, volunteer: Volunteer) -> str:
     if zone and zone.primary_volunteer_id == volunteer.id:
         return "PRIMARY"
-    if zone and zone.backup_volunteer_id == volunteer.id:
-        return "BACKUP"
+    if zone and str(volunteer.id) in zone.general_volunteer_ids:
+        return "GENERAL"
     return "OTHER"
 
 
 def eligible(session: Session, event: Event, vendor: Vendor) -> list[tuple[Volunteer, str]]:
-    """Active, available, on shift and idle, primary first, then backup, then the rest."""
+    """Active, available, on shift and idle, primary first, then general, then the rest."""
     zone = vendor_zone(session, event, vendor)
     moment = now()
     busy = set(
@@ -100,7 +100,7 @@ def eligible(session: Session, event: Event, vendor: Vendor) -> list[tuple[Volun
         if helper_unavailable(session, volunteer, moment, moment + timedelta(minutes=1)):
             continue
         found.append((volunteer, zone_role(zone, volunteer)))
-    order = {"PRIMARY": 0, "BACKUP": 1, "OTHER": 2}
+    order = {"PRIMARY": 0, "GENERAL": 1, "OTHER": 2}
     return sorted(found, key=lambda pair: (order[pair[1]], pair[0].name, str(pair[0].id)))
 
 

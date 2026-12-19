@@ -123,9 +123,9 @@ Element kinds: STALL, LOADING_BAY, ENTRANCE, EXIT, WAITING_AREA, FOOD_COURT, VOL
 | POST /events/{event_id}/vendors/{vendor_id}/reinstate | O | {reason,stall_id?,expected_revision}; NO_SHOW only, returns to ALLOCATED; reuses the old stall if free, else stall_id is required and must be compatible and free (409 STALL_UNAVAILABLE) |
 | POST /events/{event_id}/vendors/import | O, P1 | Multipart: `file` (UTF-8 CSV, up to 256 KiB and 500 rows) and `commit` (false = preview, true = create). A commit needs an Idempotency-Key and is all or nothing |
 | GET /events/{event_id}/vendors/import/template | O, P1 | CSV with the column names and one example row |
-| POST /events/{event_id}/zones | O | {name,primary_volunteer_id?,backup_volunteer_id?} |
+| POST /events/{event_id}/zones | O | {name,primary_volunteer_id?,general_volunteer_ids?: [id]} |
 | GET /events/{event_id}/zones | M | Role-filtered zones and consented contact |
-| PATCH /events/{event_id}/zones/{zone_id} | O | Name, primary and backup assignment |
+| PATCH /events/{event_id}/zones/{zone_id} | O | Name, primary volunteer and general volunteers |
 | POST /events/{event_id}/volunteers | O | VolunteerCreate |
 | GET /events/{event_id}/volunteers | O | All event volunteers and availability |
 | GET /events/{event_id}/volunteers/{volunteer_id} | O,H own | Own/owner details |
@@ -250,15 +250,15 @@ Owner records a separate disruption when a report affects planning. Issue report
 
 | Method & route | Role | Input / output |
 |---|---|---|
-| GET /events/{event_id}/vendors/{vendor_id}/assigned-volunteer | O,V own | Zone, primary/backup if set, availability, consented contact |
+| GET /events/{event_id}/vendors/{vendor_id}/assigned-volunteer | O,V own | Zone, primary if set, general (list), availability, consented contact |
 | POST /events/{event_id}/assistance | V own,O | {vendor_id for O,category,description,priority,helpers_requested}; owner scope derived for V |
 | GET /events/{event_id}/assistance | O,V,H | Owner all, vendor own, helper assigned only; filter status |
 | GET /events/{event_id}/assistance/{id} | O,V own,H assigned | Request and allowed assignments |
 | PATCH /events/{event_id}/assistance/{id} | O | {priority?,helpers_requested?,reason}; priority until RESOLVED/CANCELLED; helper count only while OPEN or ASSIGNED (changing it on ASSIGNED releases helpers and returns to OPEN) |
 | POST /events/{event_id}/assistance/{id}/notes | O,H assigned | {note}; append-only, visible to organiser and assigned volunteers |
-| GET /events/{event_id}/assistance/{id}/eligible-volunteers | O | Active, available, on-shift, idle volunteers with zone_role PRIMARY, BACKUP or OTHER |
+| GET /events/{event_id}/assistance/{id}/eligible-volunteers | O | Active, available, on-shift, idle volunteers with zone_role PRIMARY, GENERAL or OTHER |
 | POST /events/{event_id}/assistance/{id}/assign | O | {volunteer_ids:[...],reason?}; enforce availability and full requested count |
-| POST /events/{event_id}/assistance/{id}/auto-assign | O | Choose eligible idle zone/backup helpers; queue if insufficient |
+| POST /events/{event_id}/assistance/{id}/auto-assign | O | Choose eligible idle zone helpers (primary, then general); queue if insufficient |
 | POST /events/{event_id}/assistance/{id}/start | O,H assigned | {notes?}; active task state |
 | POST /events/{event_id}/assistance/{id}/feedback | V own | {description}; report resolution feedback, no formal state change |
 | POST /events/{event_id}/assistance/{id}/resolve | O,H assigned | {resolution_note}; release all work reservations transactionally |

@@ -34,7 +34,7 @@ def move(api, event, stage):
 
 
 def opened(api, vendors=1, helpers=3, stage="OPEN"):
-    """An event in its OPEN stage. Helper 0 is the zone's primary, helper 1 its backup.
+    """An event in its OPEN stage. Helper 0 is the zone's primary, helper 1 a general volunteer.
 
     Helper 0 shares a phone number; helper 1 has one but has not agreed to share it."""
     now = datetime.now(UTC).replace(microsecond=0)
@@ -59,7 +59,7 @@ def opened(api, vendors=1, helpers=3, stage="OPEN"):
         json={
             "name": "North",
             "primary_volunteer_id": crew[0],
-            "backup_volunteer_id": crew[1] if helpers > 1 else None,
+            "general_volunteer_ids": crew[1:2],
         },
         headers=bearer(),
     ).json()["id"]
@@ -130,7 +130,8 @@ def test_a_vendor_sees_the_zone_helpers_and_only_agreed_contact_details(api):
     assert body["zone"]["id"] == zone and body["zone"]["name"] == "North"
     assert body["primary"]["volunteer_id"] == crew[0]
     assert body["primary"]["contact_phone"] == "+910000000000"
-    assert body["backup"]["volunteer_id"] == crew[1] and body["backup"]["contact_phone"] is None
+    (other,) = body["general"]
+    assert other["volunteer_id"] == crew[1] and other["contact_phone"] is None
     assert body["primary"]["available"] is True
 
 
@@ -145,7 +146,7 @@ def test_the_whole_life_of_a_request(api):
 
     eligible = organiser(api, event, "GET", f"/assistance/{request['id']}/eligible-volunteers")
     roles = {v["volunteer_id"]: v["zone_role"] for v in eligible.json()["items"]}
-    assert roles == {crew[0]: "PRIMARY", crew[1]: "BACKUP", crew[2]: "OTHER"}
+    assert roles == {crew[0]: "PRIMARY", crew[1]: "GENERAL", crew[2]: "OTHER"}
 
     done = assign(api, event, request["id"], [crew[2]])
     assert done.status_code == 200 and done.json()["state"] == "ASSIGNED"
@@ -191,7 +192,7 @@ def test_the_whole_life_of_a_request(api):
     assert assign(api, event, request["id"], [crew[2]]).status_code == 409  # already resolved
 
 
-def test_auto_assign_prefers_the_zone_primary_then_backup(api):
+def test_auto_assign_prefers_the_zone_primary_then_general(api):
     event, (vendor,), crew, _ = opened(api)
     _, _, one = ask(api, event, vendor, helpers_requested=2)
     done = organiser(api, event, "POST", f"/assistance/{one.json()['id']}/auto-assign", {})

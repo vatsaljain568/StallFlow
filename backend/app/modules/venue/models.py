@@ -23,7 +23,8 @@ class Zone(Base):
     event_id: Mapped[uuid.UUID] = event_key()
     name: Mapped[str]
     primary_volunteer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("volunteers.id"))
-    backup_volunteer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("volunteers.id"))
+    # Volunteer ids as text; checked against the event when the zone is saved.
+    general_volunteer_ids: Mapped[list] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = updated()
 

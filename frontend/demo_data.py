@@ -237,7 +237,7 @@ for zone, first, second in [
         f"/events/{eid}/zones/{zone}",
         json={
             "primary_volunteer_id": volunteers[first]["id"],
-            "backup_volunteer_id": volunteers[second]["id"],
+            "general_volunteer_ids": [volunteers[second]["id"]],
         },
     )
 

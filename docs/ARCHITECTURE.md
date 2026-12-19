@@ -118,7 +118,7 @@ UUID primary keys; server timestamps in UTC, aware datetime. Event IDs on all ev
 | venue_layouts | id, event_id, version, draft_revision (incremented on each save), status DRAFT/PUBLISHED/SUPERSEDED, width_m, height_m, geometry JSONB, validation_issues JSONB, created_at; unique event/version; one published layout |
 | stalls | id (stable layout element UUID), layout_version_id, event_id, code, width_m, length_m (element height_m), utilities, category restrictions, class, zone_id, min_bid_paise nullable; primary key layout_version_id/id; unique layout_version_id/code |
 | loading_bays | id (stable element UUID), layout_version_id, event_id, code, allowed_vehicle_types, availability_start/end nullable (null = event setup start/load-in cutoff; runtime-editable), active, zone_id; primary key layout_version_id/id; unique layout_version_id/code; occupied state derived from actual operations |
-| zones | id, event_id, name, primary_volunteer_id nullable, backup_volunteer_id nullable |
+| zones | id, event_id, name, primary_volunteer_id nullable, general_volunteer_ids JSON list |
 | resource_unavailability | id, event_id, resource_type BAY/VOLUNTEER, resource_id, start_at, end_at nullable, reason, actor, cleared_at nullable |
 | vendors | id, event_id, name, contact, category, required dimensions, required utilities, vehicle_type, eta_at, unload_min, setup_min, helpers_required (requirement fields nullable until completed), notes, status, allocation_preference, checked_in_at, ready_at, status_updated_at, excluded_at nullable, exclusion_reason nullable, created_at |
 | volunteers | id, event_id, name, optional consented contact, zone_id, shift_start/end, active, current availability |
@@ -211,7 +211,7 @@ Use sequential objectives with fixed previous objective optima when proved, or b
 
 ## 9. Assistance and notifications
 
-Separate planning reservations from active occupancy. Once OPEN, the organiser assigns requests manually or through auto-assign, which picks idle active volunteers in current shift, preferring the vendor's zone primary then backup. No assignment happens automatically on request creation or in the background. Transactionally lock named volunteers, ensure complete requested helper count or leave queue with reason; never falsely report task fulfilled. Pending assignments reserved; active task state prevents double booking. Reassignment/cancellation must release old reservations safely. Use in-app notification rows for changed plans, bid results, call instructions and assistance transitions. Acknowledgement is stored on the schedule assignment, so it is tied to a plan version; notification read state is not acknowledgment.
+Separate planning reservations from active occupancy. Once OPEN, the organiser assigns requests manually or through auto-assign, which picks idle active volunteers in current shift, preferring the vendor's zone primary then general volunteers. No assignment happens automatically on request creation or in the background. Transactionally lock named volunteers, ensure complete requested helper count or leave queue with reason; never falsely report task fulfilled. Pending assignments reserved; active task state prevents double booking. Reassignment/cancellation must release old reservations safely. Use in-app notification rows for changed plans, bid results, call instructions and assistance transitions. Acknowledgement is stored on the schedule assignment, so it is tied to a plan version; notification read state is not acknowledgment.
 
 ## 10. Benchmarking and data
 

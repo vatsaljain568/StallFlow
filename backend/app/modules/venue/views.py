@@ -1,5 +1,7 @@
 """What a particular vendor may see about stalls and zone helpers."""
 
+import uuid
+
 from sqlalchemy.orm import Session
 
 from app.modules.allocation import service as allocation
@@ -47,7 +49,8 @@ def shared_helpers(session: Session, principal: Principal) -> dict:
     if not zone:
         return {}
     helpers = []
-    for ident in (zone.primary_volunteer_id, zone.backup_volunteer_id):
+    idents = [zone.primary_volunteer_id, *map(uuid.UUID, zone.general_volunteer_ids)]
+    for ident in dict.fromkeys(idents):
         volunteer = ident and session.get(Volunteer, ident)
         if volunteer and volunteer.share_contact:
             helpers.append({"name": volunteer.name, "contact_phone": volunteer.contact_phone})

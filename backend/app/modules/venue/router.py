@@ -183,6 +183,10 @@ def change_bay_hours(
     }
 
 
+def unique_ids(ids: list) -> list[str]:
+    return list(dict.fromkeys(str(ident) for ident in ids))
+
+
 def check_volunteers(session: Session, event_id, *ids) -> None:
     for volunteer_id in ids:
         if volunteer_id:
@@ -198,7 +202,7 @@ def zone_view(zone: Zone, principal: Principal, helpers: list | None = None) -> 
     if principal.actor_type == "ORGANISER":
         view |= {
             "primary_volunteer_id": zone.primary_volunteer_id,
-            "backup_volunteer_id": zone.backup_volunteer_id,
+            "general_volunteer_ids": zone.general_volunteer_ids,
             "created_at": zone.created_at,
             "updated_at": zone.updated_at,
         }
@@ -220,8 +224,10 @@ def create_zone(
     session: Session = DbSession,
 ):
     open_event(session, principal, event_id)
-    check_volunteers(session, event_id, body.primary_volunteer_id, body.backup_volunteer_id)
-    zone = Zone(id=uuid.uuid4(), event_id=event_id, **body.model_dump())
+    check_volunteers(session, event_id, body.primary_volunteer_id, *body.general_volunteer_ids)
+    values = body.model_dump()
+    values["general_volunteer_ids"] = unique_ids(body.general_volunteer_ids)
+    zone = Zone(id=uuid.uuid4(), event_id=event_id, **values)
     session.add(zone)
     session.flush()
     audit(session, principal, event_id, "zone.created", zone.id)
@@ -262,8 +268,10 @@ def update_zone(
         session,
         event_id,
         changes.get("primary_volunteer_id"),
-        changes.get("backup_volunteer_id"),
+        *(changes.get("general_volunteer_ids") or []),
     )
+    if "general_volunteer_ids" in changes:
+        changes["general_volunteer_ids"] = unique_ids(changes["general_volunteer_ids"] or [])
     for field, value in changes.items():
         setattr(zone, field, value)
     session.flush()

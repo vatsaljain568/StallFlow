@@ -154,7 +154,7 @@ export async function bids(ctx) {
 export async function help(ctx) {
   if (ctx.event.stage !== 'OPEN') return [h('h1', null, 'Request help'), empty('Help requests open with the event', 'During setup, report a setup problem from the Arrival tab.'), link('arrival', 'Go to Arrival', 'btn wide')]
   const helpers = await api('GET', `${mine(ctx)}/assigned-volunteer`)
-  const who = [helpers.primary, helpers.backup].filter(Boolean)
+  const who = [helpers.primary, ...helpers.general].filter(Boolean)
   return [h('h1', null, 'Request help'),
     who.length > 0 && h('div', { class: 'flat' }, h('b', null, `${helpers.zone.name} volunteers`), who.map((x) => h('div', null, x.name, x.contact_phone ? [' · ', h('a', { href: `tel:${x.contact_phone.replaceAll(' ', '')}` }, x.contact_phone)] : '', x.available ? '' : ' (away)'))),
     form([['category', 'Kind of help', 'select', { value: 'GENERAL', choices: ['ELECTRICITY', 'WATER', 'EQUIPMENT', 'SUPPLIES', 'EXTRA_HELP', 'GENERAL'], full: true }], ['priority', 'Priority', 'select', { value: 'NORMAL', choices: ['LOW', 'NORMAL', 'HIGH'] }], ['helpers_requested', 'Helpers', 'number', { value: 1, min: 1, required: true }], ['description', 'What is wrong', 'textarea', { required: true, full: true }]], 'Send request', async (v) => {

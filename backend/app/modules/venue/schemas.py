@@ -118,10 +118,10 @@ class BayHours(schemas.Request):
 class ZoneCreate(schemas.Request):
     name: str = Field(min_length=1, max_length=100)
     primary_volunteer_id: uuid.UUID | None = None
-    backup_volunteer_id: uuid.UUID | None = None
+    general_volunteer_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 
 
 class ZonePatch(schemas.Request):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     primary_volunteer_id: uuid.UUID | None = None
-    backup_volunteer_id: uuid.UUID | None = None
+    general_volunteer_ids: list[uuid.UUID] | None = Field(default=None, max_length=100)

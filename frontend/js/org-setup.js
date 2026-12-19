@@ -218,10 +218,10 @@ export async function volunteers(ctx) {
   const vendor = Object.fromEntries(ops.vendors.map((v) => [v.vendor_id, v.name]))
   const busy = (id) => { const o = ops.active_operations.find((x) => x.volunteer_ids.includes(id)); return o ? `Unloading ${vendor[o.vendor_id] || ''}` : ops.volunteers.find((v) => v.volunteer_id === id)?.busy ? 'On a task' : 'Free' }
   const pick = [['', 'Nobody'], ...people.map((p) => [p.id, p.name])]
-  const zoneFields = (z = {}) => [['name', 'Zone name', 'text', { value: z.name, required: true, full: true }], ['primary_volunteer_id', 'Primary volunteer', 'select', { value: z.primary_volunteer_id || '', choices: pick }], ['backup_volunteer_id', 'Backup volunteer', 'select', { value: z.backup_volunteer_id || '', choices: pick }]]
+  const zoneFields = (z = {}) => [['name', 'Zone name', 'text', { value: z.name, required: true, full: true }], ['primary_volunteer_id', 'Primary volunteer', 'select', { value: z.primary_volunteer_id || '', choices: pick, create: newVolunteer(ctx) }], ['general_volunteer_ids', 'General volunteers (any number)', 'many', { value: z.general_volunteer_ids || [], choices: people.map((p) => [p.id, p.name]), create: newVolunteer(ctx) }]]
   const person = (p = {}) => [
     ['name', 'Name', 'text', { value: p.name, required: true }],
-    ['zone_id', 'Zone', 'select', { value: p.zone_id || '', choices: [['', 'No zone'], ...zones.items.map((z) => [z.id, z.name])] }],
+    ['zone_id', 'Zone', 'select', { value: p.zone_id || '', choices: [['', 'No zone'], ...zones.items.map((z) => [z.id, z.name])], create: newZone(ctx) }],
     ['shift_start_at', 'Shift starts', 'datetime-local', { value: toInput(p.shift_start_at || ctx.event.setup_start_at), required: true }],
     ['shift_end_at', 'Shift ends', 'datetime-local', { value: toInput(p.shift_end_at || ctx.event.end_at), required: true }],
     ['contact_phone', 'Phone', 'text', { value: p.contact_phone }],
@@ -236,7 +236,7 @@ export async function volunteers(ctx) {
     h('h2', null, 'Zones'),
     zones.items.length ? h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' }, zones.items.map((z) => h('div', { class: 'card stack' }, h('h3', null, z.name),
       h('div', { class: 'small muted' }, `${codes(z.id).length} stall(s): ${codes(z.id).join(', ') || 'none'}`),
-      h('dl', { class: 'kv' }, h('dt', null, 'Primary'), h('dd', null, name[z.primary_volunteer_id] || '—'), h('dt', null, 'Backup'), h('dd', null, name[z.backup_volunteer_id] || '—')),
+      h('dl', { class: 'kv' }, h('dt', null, 'Primary'), h('dd', null, name[z.primary_volunteer_id] || '—'), h('dt', null, 'General'), h('dd', null, z.general_volunteer_ids.map((id) => name[id]).filter(Boolean).join(', ') || '—')),
       btn('Edit zone', () => ask('Edit zone', zoneFields(z), 'Save', (v) => run(() => api('PATCH', `${ctx.base}/zones/${z.id}`, v), 'Zone saved')), 'link')))) : empty('No zones yet'),
     h('h2', null, 'Volunteers'),
     table(['Name', 'Zone', 'Shift', 'Status', 'Now', 'Contact', ''], people.map((p) => [
