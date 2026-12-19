@@ -34,7 +34,7 @@ Python 3.12 • FastAPI • Uvicorn • Pydantic v2 • SQLAlchemy 2 • psycopg
 - **CloudWatch** provides monitoring and logs (application log collection configured explicitly).
 - **VPC, IAM, security groups, EBS** support network isolation, permissions and instance storage.
 
-Optional only if a later approved requirement needs them: S3 for uploaded files, Bedrock for structured input extraction. Lambda, API Gateway, ECS, SQS, SNS and Kubernetes are not part of the initial architecture.
+Optional only if a later approved requirement needs them: S3 for uploaded files. Lambda, API Gateway, ECS, SQS, SNS and Kubernetes are not part of the initial architecture.
 
 ## Repository structure
 
@@ -66,7 +66,7 @@ The product web app is in `frontend/`. It integrates only through the REST API.
 
 ## Quick start
 
-Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: organiser and participant sign-in, events with stage rules, invitations, the venue builder API, vendor and volunteer onboarding, stall allocation, unloading schedules with publish and acknowledge, notifications, and live operations (check-in, calls, unloading start and finish, time corrections, disruptions, automatic replan proposals and setup issue reports), and in-event volunteer assistance (help requests, queueing, manual and automatic helper assignment, notes, requeue and cancel). analytics, a reproducible FCFS vs solver benchmark (results in `docs/LOCAL_VERIFICATION.md`), and simulated premium stall bidding (rules, bids, server-clock close, reservations that the winner or organiser confirms or releases, standard fallback). CSV vendor import, QR check-in, venue templates and any-angle rotation are also built. Plain-sentence reasons for schedule changes and a polling endpoint for live updates are built too. AWS deployment, Cognito sign-in in the web app and AI extraction are not built. A replan is only a proposal: the organiser reviews and publishes it.
+Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: organiser and participant sign-in, events with stage rules, invitations, the venue builder API, vendor and volunteer onboarding, stall allocation, unloading schedules with publish and acknowledge, notifications, and live operations (check-in, calls, unloading start and finish, time corrections, disruptions, automatic replan proposals and setup issue reports), and in-event volunteer assistance (help requests, queueing, manual and automatic helper assignment, notes, requeue and cancel). analytics, a reproducible FCFS vs solver benchmark (results in `docs/LOCAL_VERIFICATION.md`), and simulated premium stall bidding (rules, bids, server-clock close, reservations that the winner or organiser confirms or releases, standard fallback). CSV vendor import, QR check-in, venue templates and any-angle rotation are also built. Plain-sentence reasons for schedule changes and a polling endpoint for live updates are built too. AWS deployment and Cognito sign-in in the web app are not built. A replan is only a proposal: the organiser reviews and publishes it.
 
 The worker must be running for schedules to be generated (`uv run python -m app.worker`).
 

@@ -621,3 +621,10 @@ def test_an_edit_that_would_break_a_lead_or_reservation_is_refused(api):
     )
     assert cancel.status_code == 200
     assert api.http.patch(path, json={"requires_water": True}, headers=bearer()).status_code == 200
+
+
+def test_the_organiser_still_sees_a_standard_stall_shortage_after_opening(api):
+    event, _, _, _ = bidding(api, premium=2, standard=0, vendors=3)
+    open_auction(api, event)
+    seen = api.http.get(url(event, "/auction"), headers=bearer()).json()
+    assert seen["warnings"] == ["STANDARD_CAPACITY_SHORT"]

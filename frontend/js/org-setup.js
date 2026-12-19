@@ -327,6 +327,7 @@ export async function auction(ctx) {
       data.status === 'DRAFT' && btn('Open bidding', post('open', { expected_revision: ctx.event.planning_revision }, 'Bidding is open'), 'solid'),
       data.status === 'OPEN' && btn('Close and reserve winners', post('close', {}, 'Auction closed')),
       ['DRAFT', 'OPEN', 'CLOSED'].includes(data.status) && ctx.event.stage === 'ONBOARDING' && btn('Cancel auction', () => ask('Cancel auction', [['reason', 'Reason', 'text', { required: true, full: true }]], 'Cancel auction', (v) => run(() => api('POST', `${ctx.base}/auction/cancel`, v), 'Auction cancelled')), 'danger')),
+    data.warnings?.includes('STANDARD_CAPACITY_SHORT') && h('div', { class: 'note' }, 'There are not enough compatible standard stalls for every confirmed vendor, so some would have to bid to get one. Add standard stalls before the venue is locked.'),
     h('div', { class: 'grid' }, stat(data.bid_count, 'bids'), stat(rupees(data.revenue.potential_paise), 'leading bids'), stat(rupees(data.revenue.reserved_paise), 'awaiting confirmation'), stat(rupees(data.revenue.confirmed_paise), 'confirmed (simulated)')),
     table(['Stall', 'Starting bid', 'Highest bid', 'Next bid at least'], data.stalls.map((s) => [s.code, rupees(s.min_bid_paise), rupees(s.highest_bid_paise), rupees(s.minimum_next_bid_paise)]), 'No premium stalls in the published venue'),
     ['DRAFT', 'CANCELLED'].includes(data.status) && ctx.event.stage === 'ONBOARDING' && rules())

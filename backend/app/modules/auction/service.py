@@ -409,6 +409,8 @@ def view(session: Session, event: Event, principal) -> dict:
     if vendor_id is None:
         result["bid_count"] = bid_total(session, auction)
         result["revenue"] = revenue(session, event.id, current)
+        bidding_ahead = event.stage == "ONBOARDING" and auction.status in ("DRAFT", "OPEN")
+        result["warnings"] = warnings(session, event) if bidding_ahead and stalls else []
     else:
         result["my_reservation"] = mine(session, auction, vendor_id)
     return result
