@@ -5,11 +5,13 @@ private RDS PostgreSQL 16 `db.t4g.micro`. Organisers sign in with Cognito. Conta
 the CloudWatch log group `/stallflow` (kept 7 days). Secrets are SecureString values in Systems
 Manager Parameter Store under `/stallflow/`.
 
-Admin access is through AWS Systems Manager (Session Manager / Run Command). No SSH port is open.
+No SSH port is open. The server runs `deploy/up.sh` at every boot (EC2 user data), and its output
+is in the instance console log. Changes to the server are made with an AWS sign-in.
 
 ## Update the live site
 
-Push to `main`, then on the server: `sudo /opt/stallflow/deploy/up.sh`.
+Push to `main`, then reboot the EC2 instance `stallflow`. The console log ends with
+`STALLFLOW-DEPLOY-OK` or `STALLFLOW-DEPLOY-FAILED`.
 
 ## Cost and limits
 

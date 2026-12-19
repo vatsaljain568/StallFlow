@@ -4,7 +4,7 @@ Team **Cold Start** | AWS Winter Hacks 2026
 
 StallFlow helps organisers of winter fairs, festive markets, college festivals and exhibitions configure venues, onboard vendors, allocate stalls, optimise arrival/unloading schedules, recover from disruptions and coordinate vendor assistance during the event.
 
-The web app in [`frontend/`](frontend/README.md) has the organiser, vendor and volunteer screens and works against the backend through the REST API. It runs locally; see its README.
+The web app in [`frontend/`](frontend/README.md) has the organiser, vendor and volunteer screens and works against the backend through the REST API. It runs locally (see its README) and is deployed at https://52-63-50-195.sslip.io.
 
 ## Product modules
 
@@ -28,13 +28,19 @@ Python 3.12 • FastAPI • Uvicorn • Pydantic v2 • SQLAlchemy 2 • psycopg
 
 ## AWS services
 
-- **EC2** runs the backend API and scheduling worker.
-- **RDS for PostgreSQL** stores transactional application data.
-- **Cognito User Pool** handles organiser identity.
-- **CloudWatch** provides monitoring and logs (application log collection configured explicitly).
-- **VPC, IAM, security groups, EBS** support network isolation, permissions and instance storage.
+Live in `ap-southeast-2` (Sydney): https://52-63-50-195.sslip.io
 
-Optional only if a later approved requirement needs them: S3 for uploaded files. Lambda, API Gateway, ECS, SQS, SNS and Kubernetes are not part of the initial architecture.
+- **EC2** (one `t3.small`): Caddy for HTTPS, the API and the scheduling worker, with Docker Compose.
+- **RDS for PostgreSQL 16** (`db.t4g.micro`, private, encrypted): all application data.
+- **Cognito User Pool**: organiser sign-up and sign-in (managed login, PKCE).
+- **CloudWatch Logs**: container logs, kept 7 days.
+- **Systems Manager Parameter Store**: secrets and settings.
+- **VPC, security groups, IAM, EBS, Elastic IP**: network isolation, permissions, disk and address.
+- **AWS Budgets**: USD 10 monthly alert.
+
+Limits: one server and a single-AZ database, so no failover and a short outage during updates;
+1 day of database backups; images are built on the server, not by CI; Cognito sends at most
+50 verification emails a day. Details and teardown: [deploy/README.md](deploy/README.md).
 
 ## Repository structure
 
@@ -66,7 +72,7 @@ The product web app is in `frontend/`. It integrates only through the REST API.
 
 ## Quick start
 
-Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: organiser and participant sign-in, events with stage rules, invitations, the venue builder API, vendor and volunteer onboarding, stall allocation, unloading schedules with publish and acknowledge, notifications, and live operations (check-in, calls, unloading start and finish, time corrections, disruptions, automatic replan proposals and setup issue reports), and in-event volunteer assistance (help requests, queueing, manual and automatic helper assignment, notes, requeue and cancel). analytics, a reproducible FCFS vs solver benchmark (results in `docs/LOCAL_VERIFICATION.md`), and simulated premium stall bidding (rules, bids, server-clock close, reservations that the winner or organiser confirms or releases, standard fallback). CSV vendor import, QR check-in, venue templates and any-angle rotation are also built. Plain-sentence reasons for schedule changes and a polling endpoint for live updates are built too. AWS deployment and Cognito sign-in in the web app are not built. A replan is only a proposal: the organiser reviews and publishes it.
+Needs Docker, Python 3.12 and uv. No AWS account is needed. Implemented so far: organiser and participant sign-in, events with stage rules, invitations, the venue builder API, vendor and volunteer onboarding, stall allocation, unloading schedules with publish and acknowledge, notifications, and live operations (check-in, calls, unloading start and finish, time corrections, disruptions, automatic replan proposals and setup issue reports), and in-event volunteer assistance (help requests, queueing, manual and automatic helper assignment, notes, requeue and cancel). analytics, a reproducible FCFS vs solver benchmark (results in `docs/LOCAL_VERIFICATION.md`), and simulated premium stall bidding (rules, bids, server-clock close, reservations that the winner or organiser confirms or releases, standard fallback). CSV vendor import, QR check-in, venue templates and any-angle rotation are also built. Plain-sentence reasons for schedule changes and a polling endpoint for live updates are built too. Organiser sign-in with Cognito and the AWS deployment are built. A replan is only a proposal: the organiser reviews and publishes it.
 
 The worker must be running for schedules to be generated (`uv run python -m app.worker`).
 
