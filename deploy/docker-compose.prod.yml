@@ -1,0 +1,45 @@
+# Production: Caddy (HTTPS), API and worker on one EC2 instance, database on RDS.
+# Secrets come from ./prod.env, which deploy/up.sh writes on the server only.
+name: stallflow
+
+x-logs: &logs
+  driver: awslogs
+  options:
+    awslogs-region: ap-southeast-2
+    awslogs-group: /stallflow
+
+x-app: &app
+  build: ../backend
+  image: stallflow-backend
+  env_file: prod.env
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *app
+    # Only Caddy can reach this port, so its X-Forwarded-For header is trusted.
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    logging: *logs
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    logging: *logs
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../frontend:/srv/web:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api]
+    logging: *logs
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -9,3 +9,5 @@ __pycache__/
 *.pem
 .DS_Store
 .claude/
+deploy/prod.env
+deploy/.env

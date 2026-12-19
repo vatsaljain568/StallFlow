@@ -1,0 +1,22 @@
+# The web app and the API share one origin. Caddy gets the HTTPS certificate itself.
+{$SITE_HOST} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv/web
+		# Local development helpers are never served.
+		@private path *.py *.md /.*
+		respond @private 404
+		file_server
+	}
+}
