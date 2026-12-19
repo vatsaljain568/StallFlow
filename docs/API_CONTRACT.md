@@ -182,7 +182,7 @@ Bid summary shape: {"stall_id":"...","highest_bid_paise":300000,"minimum_next_bi
 | GET /events/{event_id}/schedule-jobs/{job_id} | O | Status QUEUED/RUNNING/DONE/FAILED/STALE, proposal_id?, error_code? |
 | GET /events/{event_id}/schedule-jobs | O | All jobs, newest first, including automatic replans; optional status filter |
 | GET /events/{event_id}/schedules | O | Versions, statuses, metrics |
-| GET /events/{event_id}/schedules/{schedule_id} | O | Candidate assignments, base revision, diff, solver result, unresolved |
+| GET /events/{event_id}/schedules/{schedule_id} | O | Candidate assignments, base revision, diff, solver result, unresolved; publish_blockers: reason codes that would refuse publishing a current proposal (empty otherwise) |
 | GET /events/{event_id}/schedules/published | O | Current published plan, section 12 |
 | POST /events/{event_id}/schedules/manual-proposal | O | {expected_revision,base_schedule_id,changes:[{vendor_id,bay_id,unload_start_at,volunteer_ids:[]}]}; validated candidate |
 | POST /events/{event_id}/schedules/{schedule_id}/publish | O | {expected_revision}; revision must equal the proposal's base_revision; atomic publish after revalidation against live state, idempotent |

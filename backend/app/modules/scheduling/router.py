@@ -92,7 +92,16 @@ def diff(session: Session, event_id, version: ScheduleVersion) -> list[dict]:
 
 
 def detail(session: Session, event, version: ScheduleVersion) -> dict:
+    # Calls and unloading starts do not move the revision, so a current proposal can still clash.
+    current_proposal = (
+        version.status == "PROPOSED"
+        and version.base_revision == event.planning_revision
+        and event.stage in service.PLANNING_STAGES
+    )
     return version_view(event, version) | {
+        "publish_blockers": (
+            service.publish_blockers(session, event, version) if current_proposal else []
+        ),
         "assignments": [assignment_view(row, h) for row, h in rows(session, version.id)],
         "diff": diff(session, event.id, version),
     }
