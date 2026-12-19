@@ -60,7 +60,8 @@ def version_view(event, version: ScheduleVersion) -> dict:
 
 def diff(session: Session, event_id, version: ScheduleVersion) -> list[dict]:
     live = published_plan(session, event_id)
-    if not live or live.id == version.id:
+    # Only a proposal changes anything; an old version compared with a newer one reads backwards.
+    if not live or version.status != "PROPOSED":
         return []
     before = {row.vendor_id: (row, h) for row, h in rows(session, live.id)}
     event = session.get(Event, event_id)

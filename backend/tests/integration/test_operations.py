@@ -368,6 +368,35 @@ def test_a_stale_proposal_cannot_be_published(api):
     assert stale.status_code == 409 and stale.json()["error"]["code"] == "STALE_REVISION"
 
 
+def test_a_replaced_plan_shows_no_changes(api):
+    event, (vendor,), _, base = live(api)
+    was = slot(api, event, vendor)
+    later = datetime.fromisoformat(was["unload_start_at"]) + timedelta(minutes=30)
+    moved = post(
+        api,
+        event,
+        "/schedules/manual-proposal",
+        {
+            "expected_revision": revision(api, event),
+            "base_schedule_id": published(api, event)["id"],
+            "changes": [
+                {
+                    "vendor_id": vendor,
+                    "bay_id": BAY,
+                    "unload_start_at": iso(later),
+                    "volunteer_ids": [],
+                }
+            ],
+        },
+    )
+    assert moved.status_code == 201, moved.text
+    assert moved.json()["diff"], "a proposal shows what it would change"
+    assert publish(api, event, moved.json()).status_code == 200
+    # Comparing the old plan with the newer live one would read every change backwards.
+    old = get(api, event, f"/schedules/{base['id']}").json()
+    assert old["status"] == "SUPERSEDED" and old["diff"] == []
+
+
 def test_a_proposal_that_conflicts_with_a_called_vendor_is_rejected(api):
     event, (first, second), _, base = live(api, vendors=2)
     one, two = slot(api, event, first), slot(api, event, second)

@@ -276,7 +276,7 @@ def close_round(session: Session, event: Event, principal, due_only: bool = Fals
         raise ApiError(409, "INVALID_TRANSITION", f"The auction is {auction.status}.")
     if now() < auction.close_at:
         raise ApiError(409, "AUCTION_STILL_OPEN", "The closing time has not been reached.")
-    layout, _ = allocation.published(session, event.id)
+    layout, stalls = allocation.published(session, event.id)
     vendors = {v.id: v for v in session.scalars(select(Vendor).where(Vendor.event_id == event.id))}
     bidders = {
         row.vendor_id for row in session.scalars(select(Bid).where(Bid.auction_id == auction.id))
@@ -299,7 +299,7 @@ def close_round(session: Session, event: Event, principal, due_only: bool = Fals
             )
         )
         won.add(vendor.id)
-        tell(session, event, vendor.id, "WON", stall_id, leader.amount_paise)
+        tell(session, event, vendor.id, "WON", stall_id, leader.amount_paise, stalls[stall_id].code)
     for vendor_id in sorted(bidders - won, key=str):
         tell(session, event, vendor_id, "LOST")
     auction.status, auction.closed_at = "CLOSED", now()

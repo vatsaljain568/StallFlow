@@ -60,7 +60,7 @@ export async function schedule(ctx) {
         detail.status === 'PROPOSED' && (publishable
           ? btn('Publish this plan', (b) => run(() => api('POST', `${ctx.base}/schedules/${detail.id}/publish`, { expected_revision: detail.base_revision }, { idem: true }), 'Published. Vendors and volunteers have been told.', b), 'go')
           : h('span', { class: 'note' }, detail.publish_blockers?.length ? 'Out of date: a bay or helper in this plan is now busy. Request a new plan.' : 'Out of date: the event changed after this was made. Request a new plan.'))),
-      h('div', { class: 'grid' }, stat(detail.metrics.scheduled_count, 'scheduled'), stat(detail.metrics.on_time_count, 'forecast on time'), stat(detail.metrics.unassigned_count, 'without a slot'), stat(detail.diff.length, 'changed from published')),
+      h('div', { class: 'grid' }, stat(detail.metrics.scheduled_count, 'scheduled'), stat(detail.metrics.on_time_count, 'forecast on time'), stat(detail.metrics.unassigned_count, 'without a slot'), detail.status === 'PROPOSED' && stat(detail.diff.length, 'changed from published')),
       detail.diff.length > 0 && h('div', { class: 'stack' }, h('h3', null, 'What changes, and why'), detail.diff.map((d) => h('div', { class: 'flat' }, h('b', null, w.vendorName[d.vendor_id]), h('div', null, d.explanation || words(d.reason))))),
       timeline(detail.assignments, { bays: w.ops.bays, vendorName: w.vendorName, stallOf, ops: w.status, opening: ctx.event.opening_at }),
       table(['Vendor', 'Stall', 'Bay', 'Arrive by', 'Unload', 'Helpers', 'Ready', 'Forecast', ''], detail.assignments.map((a) => [

@@ -650,4 +650,6 @@ def test_auction_results_say_what_happened(api):
     (lost,) = messages(api, event, a, "AUCTION_RESULT")
     assert lost == "Bidding has closed. You did not win a premium stall."
     (winner,) = messages(api, event, b, "AUCTION_RESULT")
-    assert winner.startswith("You won stall ") and money(MIN_BID + STEP) in winner
+    mine = participant(api, event, "VENDOR", b)[0].get(url(event, "/auction")).json()
+    code = next(s["code"] for s in mine["stalls"] if s["stall_id"] == p0)
+    assert winner == f"You won stall {code} with {money(MIN_BID + STEP)}. Confirm it to keep it."
