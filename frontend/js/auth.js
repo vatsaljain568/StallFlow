@@ -82,7 +82,8 @@ export async function signIn() {
       if (!res?.ok) return toast('Local sign-in is not available. Start the site with frontend/serve.py, or paste a token below.', true)
       await enter((await res.json()).token)
     }, 'go wide'),
-    form([['token', 'Or paste an access token', 'password', { full: true, required: true }]], 'Sign in', (v) => enter(v.token)),
+    // For local testing only; organisers on a real site sign in with Cognito.
+    local && form([['token', 'Or paste an access token', 'password', { full: true, required: true }]], 'Sign in', (v) => enter(v.token)),
     h('a', { href: 'index.html' }, 'Back to the home page'))
 }
 
