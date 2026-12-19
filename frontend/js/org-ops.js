@@ -1,6 +1,6 @@
 // Live-day organiser screens: plan, gate, disruptions, help, analytics, notifications.
 import { api, all } from './api.js'
-import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, fieldset, words, when, time, rupees, toInput } from './ui.js'
+import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, reload, toast, fieldset, words, when, time, rupees, toInput } from './ui.js'
 import { planSvg } from './plan.js'
 import { timeline } from './timeline.js'
 import { scene3d } from './venue3d.js'
@@ -217,7 +217,7 @@ export async function analytics(ctx) {
   const result = latest ? await api('GET', `${ctx.base}/benchmark/${latest.run_id}`) : null
   const mins = (m) => (m?.mean == null ? '—' : `${Math.round(m.mean)} min`)
   const pct = (v) => (v == null ? 'No data' : `${v}%`)
-  if (latest && ['QUEUED', 'RUNNING'].includes(latest.status)) setTimeout(() => location.hash.includes('/analytics') && dispatchEvent(new HashChangeEvent('hashchange')), 5000)
+  if (latest && ['QUEUED', 'RUNNING'].includes(latest.status)) setTimeout(() => location.hash.includes('/analytics') && reload(), 5000)
   const download = async () => {
     const blob = await api('GET', `${ctx.base}/benchmark/${latest.run_id}/export.csv`, null, { raw: true })
     h('a', { href: URL.createObjectURL(blob), download: `benchmark-${latest.seed}.csv` }).click()

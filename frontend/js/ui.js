@@ -73,6 +73,8 @@ export function explain(error) {
 
 export let refresh = () => {}
 export const onRefresh = (fn) => { refresh = fn }
+// Reloads the current screen without moving the page.
+export const reload = () => refresh()
 
 // Runs an action with its button disabled, shows the outcome, then reloads the view.
 export async function run(fn, done, button) {

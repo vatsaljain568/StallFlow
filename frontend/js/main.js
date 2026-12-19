@@ -1,6 +1,6 @@
 import { api, auth } from './api.js'
 import { h, btn, brand, onRefresh, setZone, explain, empty, words, when } from './ui.js'
-import { signIn, invite, access, finishCognito, signOut } from './auth.js'
+import { signIn, invite, access, finishCognito, signOut, restoreSession } from './auth.js'
 import { tour } from './tour.js'
 import * as setup from './org-setup.js'
 import { venueView } from './org-venue.js'
@@ -83,7 +83,7 @@ async function organiser([first, eventId, section = 'overview', ...args]) {
 }
 
 async function participant(kind, [section = 'home', ...args]) {
-  if (!auth.csrf) { location.hash = '#/invite'; return }
+  if (!auth.csrf && !(await restoreSession())) { location.hash = '#/invite'; return }
   auth.token = null
   const session = await api('GET', '/auth/session')
   const wanted = session.actor_type === 'VENDOR' ? 'v' : 'h'

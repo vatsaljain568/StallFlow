@@ -40,8 +40,31 @@ def required(session: Session, event_id) -> Auction:
     return auction
 
 
-def tell(session: Session, event: Event, vendor_id, outcome: str, stall_id=None, amount=None):
-    payload = {"outcome": outcome}
+def rupees(paise: int) -> str:
+    whole, rest = divmod(paise, 100)
+    return f"₹{whole:,}.{rest:02d}" if rest else f"₹{whole:,}"
+
+
+def result_message(outcome: str, code: str | None, amount: int | None) -> str:
+    if outcome == "WON":
+        return f"You won stall {code} with {rupees(amount)}. Confirm it to keep it."
+    if outcome == "EXPIRED":
+        return "Your premium stall was released because it was not confirmed in time."
+    if outcome == "CANCELLED":
+        return "The auction was cancelled."
+    return "Bidding has closed. You did not win a premium stall."
+
+
+def tell(
+    session: Session,
+    event: Event,
+    vendor_id,
+    outcome: str,
+    stall_id=None,
+    amount=None,
+    code=None,
+):
+    payload = {"outcome": outcome, "message": result_message(outcome, code, amount)}
     if stall_id is not None:
         payload["stall_id"] = str(stall_id)
     if amount is not None:
@@ -189,7 +212,7 @@ def place_bid(session: Session, event: Event, vendor: Vendor, body) -> dict:
     session.add(bid)
     session.flush()
     if leader is not None and leader.vendor_id != vendor.id:
-        tell_outbid(session, event, leader, stall)
+        tell_outbid(session, event, leader, stall, body.amount_paise)
     if leader is None:
         leader = BidLeader(auction_id=auction.id, stall_id=stall.id, vendor_id=vendor.id)
         session.add(leader)
@@ -203,14 +226,21 @@ def place_bid(session: Session, event: Event, vendor: Vendor, body) -> dict:
     }
 
 
-def tell_outbid(session: Session, event: Event, leader: BidLeader, stall) -> None:
+def tell_outbid(session: Session, event: Event, leader: BidLeader, stall, highest: int) -> None:
     session.add(
         Notification(
             event_id=event.id,
             subject_type="VENDOR",
             subject_id=leader.vendor_id,
             kind="AUCTION_OUTBID",
-            payload={"stall_id": str(stall.id), "code": stall.code},
+            payload={
+                "stall_id": str(stall.id),
+                "code": stall.code,
+                "message": (
+                    f"You were outbid on stall {stall.code}. "
+                    f"The highest bid is now {rupees(highest)}."
+                ),
+            },
         )
     )
 

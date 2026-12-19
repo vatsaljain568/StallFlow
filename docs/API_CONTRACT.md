@@ -430,7 +430,7 @@ These were added while building the local backend. They extend, and do not chang
 - `POST /allocations/{id}/confirm` returns `{id, status, premium_paise}`. 409 `CONFIRMATION_EXPIRED` after the deadline (the reservation is released), 409 `ALREADY_CONFIRMED` when declining a confirmed stall, 409 `ALLOCATION_RELEASED` when it is already released.
 - Allocation preview returns 409 `AUCTION_OPEN` while bidding is open. Confirmed and reserved premium wins appear in the candidate with `source: "PREMIUM"`. Finalise returns 409 `UNRESOLVED_PREMIUM_RESERVATION` while any reservation is unanswered.
 - Changing a vendor's needs while they lead or hold a premium stall, if the stall would no longer fit, returns 409 `LEAD_INVALIDATED`.
-- Notification kinds `AUCTION_OUTBID` (payload: stall) and `AUCTION_RESULT` (payload: `outcome` of `WON`, `LOST`, `CANCELLED` or `EXPIRED`) never name another vendor.
+- Notification kinds `AUCTION_OUTBID` (payload: stall) and `AUCTION_RESULT` (payload: `outcome` of `WON`, `LOST`, `CANCELLED` or `EXPIRED`) never name another vendor. Both carry a ready-to-show `message`; the outbid one gives the stall code and the new highest bid.
 - Not built: per-vendor rate limiting of bids.
 
 ### Vendor CSV import (section 5)

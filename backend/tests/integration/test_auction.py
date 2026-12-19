@@ -116,6 +116,16 @@ def notifications(api, event, vendor):
     return [n["kind"] for n in client.get(url(event, "/notifications")).json()["items"]]
 
 
+def messages(api, event, vendor, kind):
+    client, _ = participant(api, event, "VENDOR", vendor)
+    items = client.get(url(event, "/notifications")).json()["items"]
+    return [n["payload"].get("message") for n in items if n["kind"] == kind]
+
+
+def money(paise):
+    return f"₹{paise // 100:,}"
+
+
 def run_worker(api):
     while run_once(api.app.state.sessions, api.app.state.settings):
         pass
@@ -216,6 +226,10 @@ def test_a_bid_must_beat_the_minimum_then_the_leader_by_the_step(api):
     seen = next(s for s in mine["stalls"] if s["stall_id"] == p0)
     assert seen["my_status"] == "OUTBID" and seen["highest_bid_paise"] == MIN_BID + STEP
     assert "AUCTION_OUTBID" in notifications(api, event, a)
+    (outbid,) = messages(api, event, a, "AUCTION_OUTBID")
+    code = seen["code"]
+    top = money(MIN_BID + STEP)
+    assert outbid == f"You were outbid on stall {code}. The highest bid is now {top}."
     # losing bids never come back by themselves, but the vendor may bid elsewhere
     elsewhere = bid(api, event, a, p1, MIN_BID)
     assert elsewhere.status_code == 200
@@ -628,3 +642,12 @@ def test_the_organiser_still_sees_a_standard_stall_shortage_after_opening(api):
     open_auction(api, event)
     seen = api.http.get(url(event, "/auction"), headers=bearer()).json()
     assert seen["warnings"] == ["STANDARD_CAPACITY_SHORT"]
+
+
+def test_auction_results_say_what_happened(api):
+    event, (p0, _), _, (a, b, _) = bidding(api)
+    won(api, event, a, b)
+    (lost,) = messages(api, event, a, "AUCTION_RESULT")
+    assert lost == "Bidding has closed. You did not win a premium stall."
+    (winner,) = messages(api, event, b, "AUCTION_RESULT")
+    assert winner.startswith("You won stall ") and money(MIN_BID + STEP) in winner

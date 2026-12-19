@@ -86,20 +86,34 @@ export async function signIn() {
     h('a', { href: 'index.html' }, 'Back to the home page'))
 }
 
-async function redeem(token) {
-  auth.clear()
-  const session = await api('POST', '/auth/invitations/exchange', { token })
+const openHome = (session) => location.replace(`#/${session.actor_type === 'VENDOR' ? 'v' : 'h'}/home`)
+
+// The session cookie outlives the tab, but the CSRF key kept by the page does not.
+// Ask the server for it again. Returns null when there is no live session.
+export async function restoreSession() {
+  const res = await fetch('/api/v1/auth/session')
+  if (!res.ok) return null
+  const session = await res.json()
   auth.csrf = session.csrf_token
-  location.replace(`#/${session.actor_type === 'VENDOR' ? 'v' : 'h'}/home`)
+  return session
+}
+
+async function redeem(token) {
+  // Sign-in state is replaced only once the link is accepted, so a used link signs nobody out.
+  const session = await api('POST', '/auth/invitations/exchange', { token })
+  auth.clear()
+  auth.csrf = session.csrf_token
+  openHome(session)
 }
 
 export async function invite(ctx, token) {
   if (token) {
     // Take the one-time token out of the address bar before using it.
     history.replaceState(null, '', '#/invite')
-    try { await redeem(token) } catch (error) { toast(explain(error), true) }
-    if (auth.csrf) return null
+    try { await redeem(token); return null } catch (error) { toast(explain(error), true) }
   }
+  const session = await restoreSession()
+  if (session) { openHome(session); return null }
   return frame(
     h('h1', null, 'Open your invitation'),
     h('p', null, 'Your organiser sent you a private link. Opening it signs you in to that event only. If you have the code on its own, paste it here.'),
