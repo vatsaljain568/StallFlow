@@ -126,8 +126,15 @@ export async function inviteLink(ctx, type, id, name) {
   const made = await api('POST', `${ctx.base}/invitations`, { subject_type: type, subject_id: id })
   const link = `${location.origin}${location.pathname}#/invite/${made.token}`
   const input = h('input', { readonly: true, value: link, onfocus: (e) => e.target.select() })
+  const message = `Hi ${name}, here is your link for ${ctx.event.name}. Open it on your phone. It works only once: ${link}`
+  // Phones open their share sheet. Where there is none, the message is copied to paste into any app.
+  const share = async () => {
+    if (navigator.share) return navigator.share({ text: message }).catch((e) => { if (e.name !== 'AbortError') throw e })
+    await navigator.clipboard.writeText(message)
+    toast('Message copied. Paste it into WhatsApp or SMS.')
+  }
   modal(`Invitation for ${name}`, h('p', null, 'This link is shown once and works once. Send it privately; make a new one if it is lost.'), input,
-    h('div', { class: 'row' }, btn('Copy link', async () => { await navigator.clipboard.writeText(link); toast('Link copied') }, 'solid'), h('span', { class: 'muted small' }, `Expires ${when(made.expires_at)}`)))
+    h('div', { class: 'row' }, btn('Share', share, 'go'), btn('Copy link', async () => { await navigator.clipboard.writeText(link); toast('Link copied') }, 'solid'), h('span', { class: 'muted small' }, `Expires ${when(made.expires_at)}`)))
 }
 
 export async function vendors(ctx) {
