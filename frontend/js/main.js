@@ -89,7 +89,6 @@ async function organiser([first, eventId, section = 'overview', ...args]) {
 
 async function participant(kind, [section = 'home', ...args]) {
   if (!auth.csrf && !(await restoreSession())) { location.hash = '#/invite'; return }
-  auth.token = null
   const session = await api('GET', '/auth/session')
   const wanted = session.actor_type === 'VENDOR' ? 'v' : 'h'
   if (kind !== wanted) { location.hash = `#/${wanted}/home`; return }
@@ -131,6 +130,7 @@ function startPolling(ctx) {
     try {
       if (!document.hidden) {
         const u = await api('GET', `${ctx.base}/updates${state.cursor ? `?since=${encodeURIComponent(state.cursor)}` : ''}`)
+        if (poll !== state) return // the person has moved on while this was in flight
         const first = !state.cursor
         state.cursor = u.cursor
         wait = u.poll_after_seconds || 5

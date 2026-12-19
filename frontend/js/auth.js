@@ -27,8 +27,9 @@ export async function finishCognito() {
   sessionStorage.removeItem('sf_pkce')
   // Take the one-time code out of the address bar before using it.
   history.replaceState(null, '', `${location.pathname}#/signin`)
-  const failed = () => toast('Sign-in did not finish. Please try again.', true)
-  if (!code || !saved || query.get('state') !== saved.state) return failed()
+  const failed = (why) => toast(`Sign-in did not finish: ${why}`, true)
+  if (!code) return failed(query.get('error_description') || 'it was cancelled. Press Sign in to try again.')
+  if (!saved || query.get('state') !== saved.state) return failed('it was started in another tab. Press Sign in again in this one.')
   const res = await fetch(`${COGNITO.domain}/oauth2/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -37,16 +38,23 @@ export async function finishCognito() {
       redirect_uri: redirectUri(), code_verifier: saved.verifier,
     }),
   }).catch(() => null)
-  if (!res?.ok) return failed()
-  await enter((await res.json()).access_token)
-  if (auth.token) sessionStorage.setItem('sf_cognito', '1')
+  if (!res) return failed('the sign-in service could not be reached. Check your internet connection.')
+  if (!res.ok) return failed('the sign-in code had expired. Press Sign in again.')
+  const tokens = await res.json()
+  await enter(tokens.access_token)
+  if (!auth.token) return
+  auth.refresh = tokens.refresh_token
+  localStorage.setItem('sf_cognito', '1')
 }
 
 // Also ends the Cognito session, so the next person is not signed straight back in.
 export function signOut(event) {
-  const viaCognito = sessionStorage.getItem('sf_cognito')
+  const viaCognito = localStorage.getItem('sf_cognito')
+  if (auth.refresh && cognitoReady()) {
+    fetch(`${COGNITO.domain}/oauth2/revoke`, { method: 'POST', keepalive: true, body: new URLSearchParams({ token: auth.refresh, client_id: COGNITO.clientId }) }).catch(() => {})
+  }
   auth.clear()
-  sessionStorage.removeItem('sf_cognito')
+  localStorage.removeItem('sf_cognito')
   if (!viaCognito || !cognitoReady()) return
   event?.preventDefault()
   location.assign(`${COGNITO.domain}/logout?${new URLSearchParams({ client_id: COGNITO.clientId, logout_uri: redirectUri() })}`)
@@ -70,6 +78,8 @@ async function enter(token) {
 }
 
 export async function signIn() {
+  // Already signed in on this device: go straight to the events.
+  if (auth.token) { location.replace('#/o'); return null }
   const local = ['localhost', '127.0.0.1'].includes(location.hostname)
   return frame(
     h('h1', null, 'Organiser sign in'),
@@ -92,6 +102,8 @@ const openHome = (session) => location.replace(`#/${session.actor_type === 'VEND
 // The session cookie outlives the tab, but the CSRF key kept by the page does not.
 // Ask the server for it again. Returns null when there is no live session.
 export async function restoreSession() {
+  // A link being opened right now replaces the cookie; asking before it lands returns the old key.
+  await redeeming?.catch(() => {})
   const res = await fetch('/api/v1/auth/session')
   if (!res.ok) return null
   const session = await res.json()
@@ -99,26 +111,32 @@ export async function restoreSession() {
   return session
 }
 
+let redeeming = null
+
 async function redeem(token) {
   // Sign-in state is replaced only once the link is accepted, so a used link signs nobody out.
-  const session = await api('POST', '/auth/invitations/exchange', { token })
-  auth.clear()
+  redeeming = api('POST', '/auth/invitations/exchange', { token })
+  const session = await redeeming.finally(() => { redeeming = null })
   auth.csrf = session.csrf_token
   openHome(session)
 }
 
 export async function invite(ctx, token) {
+  let problem = null
   if (token) {
     // Take the one-time token out of the address bar before using it.
     history.replaceState(null, '', '#/invite')
-    try { await redeem(token); return null } catch (error) { toast(explain(error), true) }
+    try { await redeem(token); return null } catch (error) { problem = explain(error) }
   }
   const session = await restoreSession()
-  if (session) { openHome(session); return null }
+  // A dead link must not drop the person into whoever else is signed in on this phone.
+  if (session && !problem) { openHome(session); return null }
   return frame(
-    h('h1', null, 'Open your invitation'),
-    h('p', null, 'Your organiser sent you a private link. Opening it signs you in to that event only. If you have the code on its own, paste it here.'),
+    h('h1', null, problem ? 'This link did not work' : 'Open your invitation'),
+    problem && h('div', { class: 'note' }, problem),
+    h('p', null, problem ? 'Ask your organiser for a new link, then open it on this phone.' : 'Your organiser sent you a private link. Opening it signs you in to that event only. If you have the code on its own, paste it here.'),
     form([['code', 'Invitation code or link', 'text', { full: true, required: true }]], 'Open invitation', (v) => redeem(v.code.split('/invite/').pop())),
+    session && btn('Continue to the event already open on this device', () => openHome(session), 'wide'),
     h('a', { href: '#/signin' }, 'I’m an organiser'))
 }
 

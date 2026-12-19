@@ -15,5 +15,5 @@ export function accountView(ctx, role) {
   return [h('h1', null, 'Account'),
     h('dl', { class: 'kv' }, h('dt', null, 'Signed in as'), h('dd', null, ctx.me.name), h('dt', null, 'Role'), h('dd', null, role), h('dt', null, 'Event'), h('dd', null, ctx.event.name), h('dt', null, 'Session ends'), h('dd', null, when(ctx.session.expires_at))),
     h('p', { class: 'muted' }, 'Your access comes from the organiser’s private invitation and works for this event only. Signing out clears it from this device; you will need a new link to come back.'),
-    btn('Sign out', async (b) => { if (await run(() => api('POST', '/auth/logout'), 'Signed out', b)) { auth.clear(); location.hash = '#/invite' } }, 'danger wide')]
+    btn('Sign out', async (b) => { if (await run(() => api('POST', '/auth/logout'), 'Signed out', b)) { auth.csrf = null; location.hash = '#/invite' } }, 'danger wide')]
 }
