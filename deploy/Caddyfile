@@ -17,6 +17,9 @@
 		# Local development helpers are never served.
 		@private path *.py *.md /.*
 		respond @private 404
+		# Browsers must ask before reusing a file, so an update reaches everyone at once.
+		# Unchanged files are answered with 304 and not sent again.
+		header Cache-Control no-cache
 		file_server
 	}
 }
