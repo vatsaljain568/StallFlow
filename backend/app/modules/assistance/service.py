@@ -251,6 +251,23 @@ def start(session: Session, event: Event, request, principal) -> None:
     audit(session, principal, event.id, "assistance.started", request.id)
 
 
+def unable(session: Session, event: Event, request, reason: str, principal) -> None:
+    """A helper says they cannot finish. Nothing is released until the organiser decides."""
+    require_stage(event, "OPEN")
+    if principal.actor_id not in [h.volunteer_id for h in holds(session, request.id)]:
+        raise ApiError(409, "INVALID_TRANSITION", "You are no longer on this request.")
+    name = session.get(Volunteer, principal.actor_id).name
+    add_note(session, event, request, f"Unable to complete: {reason}", principal)
+    tell_organiser(
+        session,
+        event,
+        "HELPER_UNABLE",
+        request,
+        f"{name} cannot complete a help request: {reason}. Requeue or reassign it.",
+    )
+    audit(session, principal, event.id, "assistance.unable", request.id, reason=reason)
+
+
 def freed_alert(session: Session, event: Event, exclude=None) -> None:
     if event.stage != "OPEN":
         return

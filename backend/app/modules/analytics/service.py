@@ -1,5 +1,6 @@
 """Actual and projected numbers for one event. Reads only; nothing here changes state."""
 
+from collections import Counter
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
@@ -43,11 +44,8 @@ def percent(part: float, whole: float) -> float:
 def actual(session: Session, event: Event, moment: datetime, window: tuple) -> dict:
     low, high = window
     stalled = {a.vendor_id for a in active_allocations(session, event.id)}
-    vendors = {
-        v.id: v
-        for v in session.scalars(select(Vendor).where(Vendor.event_id == event.id))
-        if v.id in stalled
-    }
+    everyone = list(session.scalars(select(Vendor).where(Vendor.event_id == event.id)))
+    vendors = {v.id: v for v in everyone if v.id in stalled}
     ready = [v for v in vendors.values() if v.ready_at]
     operations = [
         op
@@ -97,6 +95,7 @@ def actual(session: Session, event: Event, moment: datetime, window: tuple) -> d
     )
     return {
         "vendors_total": len(vendors),
+        "vendors_by_status": dict(Counter(v.status for v in everyone)),
         "ready_count": len(ready),
         "ready_before_opening_count": sum(1 for v in ready if v.ready_at <= event.opening_at),
         "waiting_not_started_count": sum(1 for v in vendors.values() if v.status == "WAITING"),

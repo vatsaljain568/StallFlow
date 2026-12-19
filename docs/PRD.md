@@ -208,7 +208,7 @@ The solver specification is in ARCHITECTURE.md. Hard constraints: one active ven
 | Priority | Scope |
 |---|---|
 | P0 | Auth and tenancy; configurable venue; vendors/volunteers; standard allocation; initial scheduling; live states, check-in and ETA; dynamic proposals and publication; in-app notifications; assistance; analytics and reproducible benchmark; working AWS deployment |
-| P1 | Premium bidding (locked product feature, after P0 path works); CSV import, QR check-in, templates/advanced rotation, optional real-time transport and AI extraction |
+| P1 | Premium bidding (locked product feature, after P0 path works); CSV import, QR check-in, templates/advanced rotation and optional real-time transport |
 | Deferred | Actual payments, native apps, visitor ticketing/marketplace, GPS/IoT, automated telephony or messaging, advanced enterprise features, post-event dismantling |
 
 If a P1 feature cannot be completed, mark it as unavailable. Do not claim it exists. Priorities reflect the proposed implementation order, not a change in the locked product vision.

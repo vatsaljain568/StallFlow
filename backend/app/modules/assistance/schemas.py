@@ -44,6 +44,10 @@ class ResolveIn(schemas.Request):
     resolution_note: str = Field(min_length=1, max_length=2000)
 
 
+class UnableIn(schemas.Request):
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class RequeueIn(schemas.Request):
     reason: str = Field(min_length=1, max_length=500)
     confirmed_released: bool = False

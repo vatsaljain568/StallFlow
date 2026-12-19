@@ -75,6 +75,7 @@ def test_analytics_count_real_events_with_denominators(api):
     assert actual["vendors_total"] == 2 and actual["ready_count"] == 1
     assert actual["ready_before_opening_count"] == 1
     assert actual["waiting_not_started_count"] == 1  # the second vendor checked in and waits
+    assert actual["vendors_by_status"] == {"READY": 1, "WAITING": 1}
     assert actual["wait_min"]["sample_size"] == 1 and actual["wait_min"]["mean"] >= 0
     assert actual["setup_min"]["sample_size"] == 1
     assert 0 < actual["bay_utilisation_pct"] <= 100

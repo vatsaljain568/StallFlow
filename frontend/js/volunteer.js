@@ -40,7 +40,8 @@ export async function task(ctx) {
     t.type === 'UNLOADING' ? h('p', null, 'Meet the vendor at the bay and help them unload. Staff confirm the start and finish; there is nothing to press here.') : h('p', null, t.description),
     request?.notes?.length > 0 && h('div', { class: 'flat' }, h('b', null, 'Notes'), request.notes.map((n) => h('div', null, `${time(n.created_at)} ${n.note}`))),
     live && h('div', { class: 'stack' }, request.state === 'ASSIGNED' && btn('I’ve started', (b) => run(() => api('POST', `${ctx.base}/assistance/${request.id}/start`, {}, { idem: true }), 'Marked in progress', b), 'go wide'),
-      btn('Mark resolved', send('Mark resolved', 'resolve', 'resolution_note', 'Resolved'), 'solid wide'), btn('Add a note', send('Add a note', 'notes', 'note', 'Note added'), 'wide'))]
+      btn('Mark resolved', send('Mark resolved', 'resolve', 'resolution_note', 'Resolved'), 'solid wide'), btn('Add a note', send('Add a note', 'notes', 'note', 'Note added'), 'wide'),
+      btn('I can’t complete this', send('I can’t complete this', 'unable', 'reason', 'The organiser has been told'), 'wide danger'))]
 }
 
 export async function zone(ctx) {

@@ -215,7 +215,7 @@ export async function analytics(ctx) {
   const [a, runs] = await Promise.all([api('GET', `${ctx.base}/analytics`), ctx.event.is_synthetic ? api('GET', `${ctx.base}/benchmark`) : { items: [] }])
   const latest = runs.items[0]
   const result = latest ? await api('GET', `${ctx.base}/benchmark/${latest.run_id}`) : null
-  const mins = (m) => (m?.mean == null ? 'No samples' : `${Math.round(m.mean)} min`)
+  const mins = (m) => (m?.mean == null ? '—' : `${Math.round(m.mean)} min`)
   const pct = (v) => (v == null ? 'No data' : `${v}%`)
   if (latest && ['QUEUED', 'RUNNING'].includes(latest.status)) setTimeout(() => location.hash.includes('/analytics') && dispatchEvent(new HashChangeEvent('hashchange')), 5000)
   const download = async () => {
@@ -230,10 +230,13 @@ export async function analytics(ctx) {
     page('Analytics', 'Actual figures come from times recorded on the ground; forecasts come from the published plan. They are kept apart.'),
     h('h2', null, 'Actual so far'),
     h('div', { class: 'grid' }, stat(`${a.actual.ready_count}/${a.actual.vendors_total}`, 'stalls ready'), stat(a.actual.ready_before_opening_count, 'ready before opening'), stat(mins(a.actual.wait_min), `average wait (n=${a.actual.wait_min.sample_size})`), stat(mins(a.actual.setup_min), `average setup (n=${a.actual.setup_min.sample_size})`), stat(pct(a.actual.bay_utilisation_pct), 'bay use'), stat(pct(a.actual.volunteer_utilisation_pct), 'volunteer time unloading')),
+    h('div', { class: 'grid' }, stat(a.actual.waiting_not_started_count, 'waiting to start'), stat(a.actual.wait_min.max == null ? '—' : `${Math.round(a.actual.wait_min.max)} min`, 'longest wait')),
+    h('h2', null, 'Vendors by status'),
+    Object.keys(a.actual.vendors_by_status).length ? h('div', { class: 'grid' }, Object.entries(a.actual.vendors_by_status).map(([status, n]) => stat(n, words(status).toLowerCase()))) : empty('No vendors yet'),
     h('h2', null, 'Forecast from the published plan'),
     h('div', { class: 'grid' }, stat(`${a.projected.on_time_count}/${a.projected.denominator}`, 'forecast ready by opening'), stat(a.projected.late_count, 'forecast late'), stat(a.projected.unscheduled_count, 'without a slot'), stat(a.unresolved.disruption_count, 'disruptions'), stat(a.schedule.replans, 'replans')),
     h('h2', null, 'Assistance and premium'),
-    h('div', { class: 'grid' }, stat(a.assistance.request_count, 'requests'), stat(a.assistance.resolved_count, 'resolved'), stat(mins(a.assistance.resolution_min), 'average time to resolve'), stat(a.premium ? rupees(a.premium.confirmed_paise) : 'No auction', 'premium confirmed (simulated)')),
+    h('div', { class: 'grid' }, stat(a.assistance.request_count, 'requests'), stat(a.assistance.resolved_count, 'resolved'), stat(a.assistance.request_count ? `${Math.round(100 * a.assistance.resolved_count / a.assistance.request_count)}%` : '—', 'resolution rate'), stat(mins(a.assistance.resolution_min), 'average time to resolve'), stat(a.premium ? rupees(a.premium.confirmed_paise) : 'No auction', 'premium confirmed (simulated)')),
     h('h2', null, 'First come, first served against the optimiser'),
     !ctx.event.is_synthetic ? h('div', { class: 'note blue' }, 'Benchmarks run only on synthetic demo events.') : h('div', { class: 'card stack' },
       h('p', null, 'Runs both policies on the same synthetic arrivals, bays, helpers and disruptions with a fixed seed, including cases where the optimiser does worse.'),
@@ -244,7 +247,7 @@ export async function analytics(ctx) {
 
 export async function notifications(ctx) {
   const list = (await api('GET', `${ctx.base}/notifications`)).items
-  const open = { SETUP_ISSUE_REPORTED: 'live', ASSISTANCE_UPDATED: 'assistance', PLAN_STALE: 'schedule', SCHEDULE_UPDATED: 'schedule', AUCTION_RESULT: 'auction' }
+  const open = { SETUP_ISSUE_REPORTED: 'live', HELPER_UNABLE: 'assistance', HELPER_FREED: 'assistance', ASSISTANCE_UPDATED: 'assistance', PLAN_STALE: 'schedule', SCHEDULE_UPDATED: 'schedule', AUCTION_RESULT: 'auction' }
   return h('div', { class: 'stack' }, page('Notifications', `For ${ctx.event.name} only.`),
     list.length ? list.map((n) => h('div', { class: n.read_at ? 'flat row between' : 'note row between' },
       h('div', null, h('div', { class: 'small muted' }, `${words(n.kind)} · ${when(n.created_at)}`), n.payload?.message || words(n.kind)),

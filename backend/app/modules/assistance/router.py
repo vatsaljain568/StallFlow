@@ -18,6 +18,7 @@ from app.modules.assistance.schemas import (
     RequeueIn,
     ResolveIn,
     StartIn,
+    UnableIn,
 )
 from app.modules.auth.principal import DbSession, Principal, current_principal, require_organiser
 from app.modules.events.access import member_event, not_found
@@ -320,6 +321,21 @@ def resolve(
     worker_or_owner(principal)
     event, request = scoped(session, principal, event_id, request_id, lock=True)
     service.resolve(session, event, request, body.resolution_note, principal)
+    return view(session, request, principal)
+
+
+@router.post("/assistance/{request_id}/unable")
+def unable(
+    event_id: uuid.UUID,
+    request_id: uuid.UUID,
+    body: UnableIn,
+    principal: Principal = Depends(current_principal),
+    session: Session = DbSession,
+):
+    if principal.actor_type != "VOLUNTEER":
+        raise forbidden()
+    event, request = scoped(session, principal, event_id, request_id, lock=True)
+    service.unable(session, event, request, body.reason, principal)
     return view(session, request, principal)
 
 

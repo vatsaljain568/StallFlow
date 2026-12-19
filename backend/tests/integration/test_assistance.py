@@ -542,3 +542,21 @@ def test_the_database_allows_only_one_kind_of_hold_per_helper(api):
             )
         )
     assert uuid.UUID(request)
+
+
+def test_a_volunteer_can_say_they_cannot_complete_a_task(api):
+    event, (vendor,), crew, _ = opened(api, helpers=2)
+    first = ask(api, event, vendor)[2].json()["id"]
+    assert assign(api, event, first, [crew[0]]).status_code == 200
+    holder, holder_headers = participant(api, event, "VOLUNTEER", crew[0])
+    other, other_headers = participant(api, event, "VOLUNTEER", crew[1])
+    path = url(event, f"/assistance/{first}/unable")
+    body = {"reason": "The fuse box is locked"}
+
+    assert other.post(path, json=body, headers=other_headers).status_code == 404
+    reported = holder.post(path, json=body, headers=holder_headers)
+
+    assert reported.status_code == 200, reported.text
+    assert reported.json()["state"] == "ASSIGNED"  # the organiser decides what next
+    assert "The fuse box is locked" in reported.json()["notes"][-1]["note"]
+    assert "HELPER_UNABLE" in kinds(api, event)

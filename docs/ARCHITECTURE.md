@@ -66,7 +66,7 @@ Deployment default: GitHub Actions builds the image and pushes it to GitHub Cont
 | EBS | Persistent EC2 instance storage for deployment and logs as needed. |
 | AWS Budgets | Recommended usage alerts; not a hard spending limit. |
 
-Optional: S3 only if uploaded files become necessary; Bedrock only for approved structured extraction (human confirms extracted data, never decides resource assignments). No Lambda, API Gateway, ECS, SNS, SQS, Redis, Kubernetes or additional services needed for initial deployment. RDS fallback: PostgreSQL container on EC2 with durable volume/backups if credits/provisioning block RDS; document actual deployment honestly. CloudWatch application logs require configuration. Confirm quotas, region and credit coverage; tear down unnecessary billable resources after review/approval.
+Optional: S3 only if uploaded files become necessary. No Lambda, API Gateway, ECS, SNS, SQS, Redis, Kubernetes or additional services needed for initial deployment. RDS fallback: PostgreSQL container on EC2 with durable volume/backups if credits/provisioning block RDS; document actual deployment honestly. CloudWatch application logs require configuration. Confirm quotas, region and credit coverage; tear down unnecessary billable resources after review/approval.
 
 AWS documentation: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/ec2-rds-connect.html and https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-integrate-apps.html
 

@@ -262,10 +262,11 @@ Owner records a separate disruption when a report affects planning. Issue report
 | POST /events/{event_id}/assistance/{id}/start | O,H assigned | {notes?}; active task state |
 | POST /events/{event_id}/assistance/{id}/feedback | V own | {description}; report resolution feedback, no formal state change |
 | POST /events/{event_id}/assistance/{id}/resolve | O,H assigned | {resolution_note}; release all work reservations transactionally |
+| POST /events/{event_id}/assistance/{id}/unable | assigned volunteer | {reason}; adds a note and alerts the organiser; helpers stay assigned until requeued |
 | POST /events/{event_id}/assistance/{id}/requeue | O | {reason,confirmed_released:true} if work active |
 | POST /events/{event_id}/assistance/{id}/cancel | O,V own before start | {reason,confirmed_released?} |
 
-Categories ELECTRICITY, WATER, EQUIPMENT, SUPPLIES, EXTRA_HELP, GENERAL. Priority LOW, NORMAL, HIGH (HIGH is operational escalation, not medical/emergency dispatch). Helpers requested positive integer; only organiser can override request after submission with recorded reason. Request states OPEN, ASSIGNED, IN_PROGRESS, RESOLVED, CANCELLED. No overlapping active reservations. An assigned volunteer can report inability via availability update; organiser requeues/assigns. If no available capacity, return OPEN with queue reason and alert rather than falsely marking assigned. Requests are assigned only by assign or auto-assign; there is no automatic or background assignment, and the organiser is notified when a volunteer frees up while requests are queued. Vendor can send resolution feedback via the feedback endpoint; formal resolution stays organiser/helper.
+Categories ELECTRICITY, WATER, EQUIPMENT, SUPPLIES, EXTRA_HELP, GENERAL. Priority LOW, NORMAL, HIGH (HIGH is operational escalation, not medical/emergency dispatch). Helpers requested positive integer; only organiser can override request after submission with recorded reason. Request states OPEN, ASSIGNED, IN_PROGRESS, RESOLVED, CANCELLED. No overlapping active reservations. An assigned volunteer can report inability with the unable action (or an availability update); organiser requeues/assigns. If no available capacity, return OPEN with queue reason and alert rather than falsely marking assigned. Requests are assigned only by assign or auto-assign; there is no automatic or background assignment, and the organiser is notified when a volunteer frees up while requests are queued. Vendor can send resolution feedback via the feedback endpoint; formal resolution stays organiser/helper.
 
 ## 10. Updates, analytics, benchmark and health
 
@@ -415,6 +416,7 @@ These were added while building the local backend. They extend, and do not chang
 - `GET /benchmark/{run_id}/export.csv` exports a finished run as CSV with the columns `metric,fcfs,cp_sat,better`.
 - At most 5 benchmark runs may be queued or running per event; the next request returns 409 `TOO_MANY_RUNS`. Benchmarks on non-synthetic events return 403 `NOT_SYNTHETIC`.
 - `premium` is null when the event has no auction, otherwise `{status, bid_count, potential_paise, reserved_paise, confirmed_paise}` (simulated money).
+- `actual.vendors_by_status` counts every vendor of the event by lifecycle state.
 
 ### Premium auction (section 6)
 - With no auction, `GET /auction` returns `{"status":"DISABLED"}` and `open`, `close` and `cancel` return 409 `NO_AUCTION`. The earlier `FEATURE_DISABLED` response is no longer used.
@@ -423,6 +425,7 @@ These were added while building the local backend. They extend, and do not chang
 - `POST /auction/open` returns `{status, close_at, warnings}`. `warnings` may hold `STANDARD_CAPACITY_SHORT`. Needs the ONBOARDING stage, a published venue and at least one premium stall (409 `NO_PREMIUM_STALLS`).
 - `POST /auction/bids` returns `{bid_id, amount_paise, summary}`, where `summary` is the bid summary shape in section 6. The first bid must reach the stall's `min_bid_paise`; later bids must reach the leader plus the increment. A vendor who is leading may raise their own lead but not lead elsewhere (409 `ALREADY_LEADING`). Other errors: `AUCTION_CLOSED` (also before opening), `STALL_UNAVAILABLE`, `NOT_ELIGIBLE` (not confirmed or not premium-preferring), `INCOMPATIBLE_STALL`, `BID_TOO_LOW` (details: `minimum_next_bid_paise`).
 - `GET /auction` for vendors lists premium stalls with only their own `my_status` (`LEADING`, `OUTBID` or null) and `my_reservation`. For organisers it adds `bid_count` and `revenue` (`potential_paise`, `reserved_paise`, `confirmed_paise`). No leader identity is ever shown.
+- For organisers `GET /auction` also returns `warnings`, which may hold `STANDARD_CAPACITY_SHORT` while bidding is still ahead during ONBOARDING.
 - `POST /auction/close` returns `{status, closed_at, reservations}` and gives the same answer when repeated. 409 `AUCTION_STILL_OPEN` before the closing time. The worker closes due rounds on its own.
 - `POST /allocations/{id}/confirm` returns `{id, status, premium_paise}`. 409 `CONFIRMATION_EXPIRED` after the deadline (the reservation is released), 409 `ALREADY_CONFIRMED` when declining a confirmed stall, 409 `ALLOCATION_RELEASED` when it is already released.
 - Allocation preview returns 409 `AUCTION_OPEN` while bidding is open. Confirmed and reserved premium wins appear in the candidate with `source: "PREMIUM"`. Finalise returns 409 `UNRESOLVED_PREMIUM_RESERVATION` while any reservation is unanswered.
