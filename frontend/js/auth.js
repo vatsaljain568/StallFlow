@@ -1,5 +1,56 @@
 import { api, auth } from './api.js'
 import { h, btn, brand, form, toast, explain } from './ui.js'
+import { COGNITO } from './config.js'
+
+// Cognito managed login: authorization code flow with PKCE, public client (no secret).
+const cognitoReady = () => Boolean(COGNITO.domain && COGNITO.clientId)
+const redirectUri = () => `${location.origin}/app.html`
+const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)))
+
+async function startCognito() {
+  const verifier = random(), state = random()
+  sessionStorage.setItem('sf_pkce', JSON.stringify({ verifier, state }))
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))
+  location.assign(`${COGNITO.domain}/oauth2/authorize?${new URLSearchParams({
+    response_type: 'code', client_id: COGNITO.clientId, redirect_uri: redirectUri(), scope: 'openid email',
+    state, code_challenge: base64url(new Uint8Array(digest)), code_challenge_method: 'S256',
+  })}`)
+}
+
+// Runs once on page load: handles the ?code= return from Cognito.
+export async function finishCognito() {
+  const query = new URLSearchParams(location.search)
+  const code = query.get('code')
+  if (!code && !query.get('error')) return
+  const saved = JSON.parse(sessionStorage.getItem('sf_pkce') || 'null')
+  sessionStorage.removeItem('sf_pkce')
+  // Take the one-time code out of the address bar before using it.
+  history.replaceState(null, '', `${location.pathname}#/signin`)
+  const failed = () => toast('Sign-in did not finish. Please try again.', true)
+  if (!code || !saved || query.get('state') !== saved.state) return failed()
+  const res = await fetch(`${COGNITO.domain}/oauth2/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code', client_id: COGNITO.clientId, code,
+      redirect_uri: redirectUri(), code_verifier: saved.verifier,
+    }),
+  }).catch(() => null)
+  if (!res?.ok) return failed()
+  await enter((await res.json()).access_token)
+  if (auth.token) sessionStorage.setItem('sf_cognito', '1')
+}
+
+// Also ends the Cognito session, so the next person is not signed straight back in.
+export function signOut(event) {
+  const viaCognito = sessionStorage.getItem('sf_cognito')
+  auth.clear()
+  sessionStorage.removeItem('sf_cognito')
+  if (!viaCognito || !cognitoReady()) return
+  event?.preventDefault()
+  location.assign(`${COGNITO.domain}/logout?${new URLSearchParams({ client_id: COGNITO.clientId, logout_uri: redirectUri() })}`)
+}
 
 const frame = (...content) => h('div', null,
   h('header', { class: 'top' }, brand('index.html')),
@@ -23,6 +74,7 @@ export async function signIn() {
   return frame(
     h('h1', null, 'Organiser sign in'),
     h('p', null, 'Organisers run their events from a StallFlow account. Vendors and volunteers need no account: they use the private link you send them.'),
+    cognitoReady() && btn('Sign in or create an account', startCognito, 'solid wide'),
     local && btn('Sign in on this computer', async (button) => {
       button.disabled = true
       const res = await fetch('/dev/login', { method: 'POST' }).catch(() => null)

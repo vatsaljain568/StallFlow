@@ -1,6 +1,6 @@
 import { api, auth } from './api.js'
 import { h, btn, brand, onRefresh, setZone, explain, empty, words, when } from './ui.js'
-import { signIn, invite, access } from './auth.js'
+import { signIn, invite, access, finishCognito, signOut } from './auth.js'
 import { tour } from './tour.js'
 import * as setup from './org-setup.js'
 import { venueView } from './org-venue.js'
@@ -77,7 +77,7 @@ async function organiser([first, eventId, section = 'overview', ...args]) {
     item('notifications', 'Notifications', unread ? h('span', { class: 'badge' }, unread) : null),
     h('a', { class: 'nav', href: '#/o' }, 'All events'),
     item('account', 'Account'),
-    h('a', { class: 'nav', href: '#/signin', onclick: () => auth.clear() }, 'Sign out'))
+    h('a', { class: 'nav', href: '#/signin', onclick: signOut }, 'Sign out'))
   startPolling(ctx)
   return watched(ctx, h('div', null, side, h('main', { class: 'main' }, content)))
 }
@@ -152,4 +152,5 @@ window.addEventListener('hashchange', () => {
   if (!/^#\/(o\/e|v|h)/.test(location.hash)) stopPolling()
   render()
 })
+await finishCognito()
 render()

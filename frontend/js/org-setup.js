@@ -1,3 +1,4 @@
+import { signOut } from './auth.js'
 import { api, all } from './api.js'
 import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, words, when, time, day, month, rupees, toInput } from './ui.js'
 import { planSvg } from './plan.js'
@@ -62,7 +63,7 @@ export function account(ctx) {
     h('div', { class: 'card' }, form([['display_name', 'Display name', 'text', { value: ctx.me.name, required: true, full: true, hint: 'Shown to you only. Sign-in details are managed by your identity provider.' }]], 'Save', async (v) => {
       await run(() => api('PATCH', '/me', v), 'Name saved')
     })),
-    h('a', { class: 'btn danger', href: '#/signin', onclick: () => sessionStorage.clear() }, 'Sign out'))
+    h('a', { class: 'btn danger', href: '#/signin', onclick: signOut }, 'Sign out'))
 }
 
 export async function overview(ctx) {
