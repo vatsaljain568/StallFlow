@@ -61,7 +61,7 @@ const ORG_EXTRA = { notifications: ops.notifications, edit: setup.editEvent, acc
 const VENDOR = { home: vendor.home, needs: vendor.needs, venue: vendor.venue, stall: vendor.stall, schedule: vendor.schedule, arrival: vendor.arrival, bids: vendor.bids, help: vendor.help, requests: vendor.requests, updates: vendor.updates, account: vendor.account }
 const HELPER = { home: helper.home, tasks: helper.tasks, task: helper.task, zone: helper.zone, updates: helper.updates, account: helper.account }
 
-let poll, ticket = 0, paletteFor = null
+let poll, ticket = 0, paletteFor = null, lastEvent = null
 
 // ctx is what every screen receives. `hold` lets a screen refuse an automatic reload.
 function context(extra) {
@@ -101,6 +101,10 @@ async function render(keepScroll) {
   }
 }
 
+// The account page sits outside any event, so say where to go back to.
+const backLink = () => h('a', { class: 'btn sm back-link', href: lastEvent ? `#/o/e/${lastEvent.id}/overview` : '#/o' },
+  icon('back'), lastEvent ? `Back to ${lastEvent.name} overview` : 'Back to my events')
+
 async function organiser([first, eventId, section = 'overview', ...args]) {
   if (!auth.token) { location.hash = '#/signin'; return }
   const me = await api('GET', '/me')
@@ -109,11 +113,12 @@ async function organiser([first, eventId, section = 'overview', ...args]) {
     const view = first === 'new' ? setup.createEvent : first === 'account' ? setup.account : setup.events
     stopPolling()
     return h('div', null,
-      h('header', { class: 'top' }, brand('index.html'), h('a', { class: 'btn sm', href: '#/o/account' }, icon('account'), me.name || 'Account')),
-      h('main', { class: 'main', style: 'margin:0 auto;max-width:1150px;padding-top:28px' }, await view(context({ me }))))
+      h('header', { class: 'top' }, brand('#/o'), h('a', { class: 'btn sm', href: '#/o/account' }, icon('account'), me.name || 'Account')),
+      h('main', { class: 'main', style: 'margin:0 auto;max-width:1150px;padding-top:28px' }, first === 'account' && backLink(), await view(context({ me }))))
   }
   const event = await api('GET', `/events/${eventId}`)
   setZone(event.timezone)
+  lastEvent = { id: eventId, name: event.name }
   const ctx = context({ me, event, eid: eventId, base: `/events/${eventId}`, link: (s) => `#/o/e/${eventId}/${s}`, args })
   const view = ORG.find((x) => x[0] === section)?.[2] || ORG_EXTRA[section] || setup.overview
   const content = await view(ctx)

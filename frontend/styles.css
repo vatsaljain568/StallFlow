@@ -633,3 +633,4 @@ a.card:hover,a.flat:hover,a.stat:hover,.stat:hover,.card:hover,.tile-link:hover,
 .tabs{border:2px solid var(--edge);box-shadow:4px 4px 0 var(--cast)}
 @media(max-width:600px){.card,.stat,.table,.empty,.flow,.page-head,.hero,.act,.next:not(.flow-step),.mission{box-shadow:4px 4px 0 var(--cast)!important}.next:not(.flow-step),.act{box-shadow:4px 4px 0 var(--lantern)!important}}
 .next:not(.flow-step)::before,.act::before{display:none}
+.back-link{margin-bottom:6px}
