@@ -1,26 +1,52 @@
 import { signOut } from './auth.js'
 import { api, all } from './api.js'
-import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, explain, words, when, time, day, month, rupees, toInput } from './ui.js'
+import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, explain, words, when, time, day, month, rupees, toInput, icon, confirmed, avatar } from './ui.js'
 import { planSvg } from './plan.js'
 import { newZone, newVolunteer } from './quick.js'
 
 export const CATEGORIES = ['FOOD', 'CRAFT', 'CLOTHING', 'DECOR', 'GAMES', 'BOOKS', 'OTHER']
 export const VEHICLES = ['CAR', 'VAN', 'SMALL_TRUCK', 'LARGE_TRUCK', 'HAND_CARRY']
 const STAGES = ['DRAFT', 'ONBOARDING', 'ALLOCATION_FINALIZED', 'SETUP_ACTIVE', 'OPEN', 'CLOSED']
-export const stages = (stage) => h('div', { class: 'stages' }, STAGES.map((s, i) => h('span', { class: i < STAGES.indexOf(stage) ? 'done' : s === stage ? 'now' : '' }, words(s))))
+// A small van drives along the stepper and parks at the current stage.
+const van = (at) => {
+  const svg = h('svg:svg', { viewBox: '0 0 24 12', 'shape-rendering': 'crispEdges', 'aria-hidden': 'true' })
+  for (const [x, y, w, ht, fill] of [[0, 1, 15, 7, '#18234d'], [1, 2, 13, 5, '#fff'], [3, 3, 9, 2, '#f4a91f'], [15, 3, 6, 5, '#18234d'], [16, 4, 3, 2, '#9fc3ef'], [21, 5, 2, 3, '#18234d'], [3, 8, 3, 3, '#0f1736'], [16, 8, 3, 3, '#0f1736']])
+    svg.append(h('svg:rect', { x, y, width: w, height: ht, fill }))
+  return h('i', { class: 'van', style: `left:calc(${(at / STAGES.length) * 100}% - 12px)` }, svg)
+}
+export const stages = (stage) => h('div', { class: 'stages' }, van(STAGES.indexOf(stage)), STAGES.map((s, i) => h('span', { class: i < STAGES.indexOf(stage) ? 'done' : s === stage ? 'now' : '' }, words(s))))
+
+// How long until a moment, in plain words.
+export function until(iso) {
+  const ms = new Date(iso) - Date.now(), m = Math.round(Math.abs(ms) / 60000)
+  const span = m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`
+  return ms >= 0 ? `in ${span}` : `${span} ago`
+}
 
 export async function events(ctx) {
   const items = await all('/events')
-  const list = h('div', { class: 'stack' })
-  const draw = (q) => list.replaceChildren(...(items.length ? items.filter((e) => e.name.toLowerCase().includes(q)).map((e) => h('a', { class: 'card row between', href: `#/o/e/${e.id}/overview`, style: 'text-decoration:none' },
-    h('div', { class: 'row' }, h('div', { class: 'stat', style: 'min-height:0;text-align:center' }, h('b', null, day(e.setup_start_at)), h('span', null, month(e.setup_start_at))),
-      h('div', null, h('h2', null, e.name), h('div', { class: 'muted' }, e.location))),
-    h('div', { style: 'text-align:right' }, chip(e.stage), h('div', { class: 'small muted' }, e.is_synthetic ? 'Synthetic demo event' : `Opens ${when(e.opening_at)}`)))) : [empty('No events yet', 'Create your first event to draw its venue and invite vendors.')]))
+  const list = h('div', { class: 'event-list' })
+  const card = (e) => {
+    const at = STAGES.indexOf(e.stage)
+    return h('a', { class: 'card event-card', href: `#/o/e/${e.id}/overview` },
+      h('div', { class: 'date-tile' }, h('span', null, month(e.setup_start_at)), h('b', null, day(e.setup_start_at))),
+      h('div', { class: 'event-body' },
+        h('div', { class: 'row', style: 'gap:8px' }, chip(e.stage), e.is_synthetic && h('span', { class: 'small muted' }, 'Synthetic demo event')),
+        h('h2', null, e.name), h('div', { class: 'muted small' }, e.location),
+        h('div', { class: 'mini-stages', 'aria-label': `Stage ${at + 1} of ${STAGES.length}` }, STAGES.map((_, i) => h('i', { class: i < at ? 'done' : i === at ? 'now' : '' })))),
+      h('div', { class: 'event-when' },
+        h('div', { class: 'small muted' }, e.stage === 'CLOSED' ? 'Closed' : new Date(e.opening_at) > Date.now() ? 'Gates open' : 'Opened'),
+        h('b', null, e.stage === 'CLOSED' ? '—' : until(e.opening_at)),
+        h('span', { class: 'go-arrow' }, icon('chevron'))))
+  }
+  const draw = (q) => list.replaceChildren(...(items.length
+    ? items.filter((e) => e.name.toLowerCase().includes(q)).map(card)
+    : [empty('No events yet', 'Create your first event to draw its venue and invite vendors.')]))
   draw('')
   return h('div', { class: 'stack' },
-    page('Your events', 'Only events you organise are listed here.',
-      h('input', { placeholder: 'Search by name', 'aria-label': 'Search events', 'data-filter': true, oninput: (e) => draw(e.target.value.toLowerCase()) }),
-      h('a', { class: 'btn solid', href: '#/o/new' }, 'Create event')),
+    page('Your events', `${items.length} event${items.length === 1 ? '' : 's'} you organise.`,
+      h('input', { type: 'search', placeholder: 'Search by name', 'aria-label': 'Search events', 'data-filter': true, oninput: (e) => draw(e.target.value.toLowerCase()) }),
+      h('a', { class: 'btn go', href: '#/o/new' }, icon('plus'), 'Create event')),
     list)
 }
 
@@ -69,34 +95,75 @@ export function account(ctx) {
 
 export async function overview(ctx) {
   const e = ctx.event
-  const [ops, reports, disruptions] = await Promise.all([api('GET', `${ctx.base}/operations`), api('GET', `${ctx.base}/vendor-reports`), api('GET', `${ctx.base}/disruptions`)])
+  const at = STAGES.indexOf(e.stage)
+  const [ops, reports, disruptions, venuePublished, vendors, volunteers] = await Promise.all([
+    api('GET', `${ctx.base}/operations`), api('GET', `${ctx.base}/vendor-reports`), api('GET', `${ctx.base}/disruptions`),
+    api('GET', `${ctx.base}/venue`).then(() => true, () => false),
+    api('GET', `${ctx.base}/vendors`).then((r) => r.items, () => []), api('GET', `${ctx.base}/volunteers`).then((r) => r.items, () => [])])
   const move = (target) => (button) => run(() => api('POST', `${ctx.base}/transition`, { target_stage: target, expected_revision: e.planning_revision }), `Event is now ${words(target).toLowerCase()}`, button)
+  const closeEvent = async (button) => {
+    if (await confirmed('Close the event?', 'Closing ends every vendor and volunteer session. It cannot be reopened.', 'Close event', true)) move('CLOSED')(button)
+  }
   const next = {
-    DRAFT: ['Start onboarding', 'Publish the venue first, then invite vendors.', btn('Start onboarding', move('ONBOARDING'), 'solid')],
-    ONBOARDING: ['Allocate stalls', 'When vendors have confirmed their needs, match them to stalls.', h('a', { class: 'btn solid', href: ctx.link('allocation') }, 'Go to allocation')],
-    ALLOCATION_FINALIZED: ['Start setup day', 'Create and publish the unloading plan, then start setup.', h('div', { class: 'row' }, h('a', { class: 'btn', href: ctx.link('schedule') }, 'Schedule'), btn('Start setup', move('SETUP_ACTIVE'), 'solid'))],
-    SETUP_ACTIVE: ['Open to the public', 'Vendors who are not ready stay listed as exceptions.', btn('Open to the public', move('OPEN'), 'solid')],
-    OPEN: ['Close the event', 'Closing ends all vendor and volunteer sessions.', btn('Close event', (b) => confirm('Close the event? All vendor and volunteer sessions end.') && move('CLOSED')(b), 'danger')],
-    CLOSED: ['Event closed', 'Compare the plan with what happened.', h('a', { class: 'btn solid', href: ctx.link('analytics') }, 'Analytics')],
+    DRAFT: ['flag', 'Start onboarding', 'Publish the venue first, then invite vendors.', btn('Start onboarding', move('ONBOARDING'), 'solid')],
+    ONBOARDING: ['allocation', 'Allocate stalls', 'When vendors have confirmed their needs, match them to stalls.', h('a', { class: 'btn solid', href: ctx.link('allocation') }, 'Go to allocation')],
+    ALLOCATION_FINALIZED: ['schedule', 'Start setup day', 'Create and publish the unloading plan, then start setup.', h('div', { class: 'row' }, h('a', { class: 'btn', href: ctx.link('schedule') }, 'Schedule'), btn('Start setup', move('SETUP_ACTIVE'), 'solid'))],
+    SETUP_ACTIVE: ['live', 'Open to the public', 'Vendors who are not ready stay listed as exceptions.', btn('Open to the public', move('OPEN'), 'solid')],
+    OPEN: ['flag', 'Close the event', 'Closing ends all vendor and volunteer sessions.', btn('Close event', closeEvent, 'danger')],
+    CLOSED: ['analytics', 'Event closed', 'Compare the plan with what happened.', h('a', { class: 'btn solid', href: ctx.link('analytics') }, 'Analytics')],
   }[e.stage]
   const counts = ops.counts.vendors_by_status
   const n = (...keys) => keys.reduce((sum, k) => sum + (counts[k] || 0), 0)
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const ready = n('READY')
   const attention = [
     ops.latest_job?.status === 'DONE' && ops.latest_job.proposal_id && ops.latest_job.proposal_id !== ops.published_schedule?.id && ['A new unloading plan is waiting for your approval.', 'schedule'],
     ops.latest_job?.status === 'FAILED' && ['The last planning run failed.', 'schedule'],
     reports.items.length && [`${reports.items.length} report(s) from vendors.`, 'live'],
   ].filter(Boolean)
+
+  // Stage-aware checklist. Ticks come from the server's data, never from this page.
+  const steps = [
+    ['Draw and publish the venue', venuePublished, 'venue'],
+    ['Invite vendors', vendors.length > 0, 'vendors'],
+    ['Set up zones and volunteers', volunteers.length > 0, 'volunteers'],
+    ['Start onboarding', at >= 1, 'overview'],
+    ['Finalise stall allocation', at >= 2, 'allocation'],
+    ['Publish the unloading plan', !!ops.published_schedule, 'schedule'],
+    ['Start setup day', at >= 3, 'live'],
+    ['Open to the public', at >= 4, 'live'],
+    ['Close and review', at >= 5, 'analytics'],
+  ]
+  const nowStep = steps.findIndex((s) => !s[1])
+  const checklist = h('ul', { class: 'checklist' }, steps.map(([text, done, to], i) => h('li', { class: done ? 'done' : i === nowStep ? 'now' : '' },
+    h('span', { class: 'tick' }, done ? icon('check') : null), h('span', null, text), !done && to !== 'overview' && h('a', { href: ctx.link(to) }, 'Open'))))
+  const doneCount = steps.filter((s) => s[1]).length
+
+  const head = (title, to, label) => h('div', { class: 'section-title' }, h('h2', null, title), to && h('a', { href: ctx.link(to) }, label))
   return h('div', { class: 'stack' },
     page(e.name, `${e.location}. Opens ${when(e.opening_at)}.`, h('a', { class: 'btn', href: ctx.link('edit') }, 'Edit event')),
-    stages(e.stage),
-    h('div', { class: 'card row between' }, h('div', null, h('div', { class: 'small muted' }, 'Next step'), h('h2', null, next[0]), h('p', null, next[1])), next[2]),
-    h('h2', null, 'Vendors with a stall'),
-    h('div', { class: 'grid' }, stat(Object.values(counts).reduce((a, b) => a + b, 0), 'taking part'), stat(n('ALLOCATED', 'SCHEDULED'), 'not arrived'), stat(n('WAITING', 'CALLED', 'UNLOADING', 'SETTING_UP'), 'on site, setting up'), stat(n('READY'), 'ready (actual)')),
-    h('h2', null, ops.published_schedule ? `Published plan, version ${ops.published_schedule.number}` : 'No plan published yet'),
-    ops.published_schedule && h('div', { class: 'grid' }, stat(ops.forecast.on_time_count, 'forecast ready by opening'), stat(ops.forecast.late_count, 'forecast late'), stat(ops.forecast.unscheduled_count, 'without a slot')),
-    attention.map(([text, to]) => h('a', { class: 'note', href: ctx.link(to), style: 'display:block' }, text)),
-    h('h2', null, 'Recent changes'),
-    table(['When', 'What'], disruptions.items.slice(0, 6).map((d) => [when(d.created_at), words(d.type)]), 'No disruptions recorded'))
+    h('div', { class: 'card' }, stages(e.stage)),
+    h('div', { class: 'card next' }, h('span', { class: 'ico' }, icon(next[0])),
+      h('div', null, h('div', { class: 'small muted' }, 'Next step'), h('h2', null, next[1]), h('p', { class: 'muted' }, next[2])), next[3]),
+    h('div', { class: 'two dash' },
+      h('div', { class: 'stack', style: 'gap:22px' },
+        h('section', null, head('Vendors with a stall', 'live', 'Live setup'),
+          h('div', { class: 'kpis' }, stat(total, 'Taking part'), stat(n('ALLOCATED', 'SCHEDULED'), 'Not arrived'), stat(n('WAITING', 'CALLED', 'UNLOADING', 'SETTING_UP'), 'On site, setting up'), stat(ready, 'Ready')),
+          total > 0 && h('div', { class: 'row', style: 'margin-top:12px;flex-wrap:nowrap' },
+            h('div', { class: 'meter', style: 'flex:1', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': ready, 'aria-label': 'Stalls ready' }, h('i', { style: `width:${Math.round((ready / total) * 100)}%` })),
+            h('span', { class: 'small muted', style: 'white-space:nowrap' }, `${ready} of ${total} ready`))),
+        h('section', null, head(ops.published_schedule ? `Unloading plan, version ${ops.published_schedule.number}` : 'Unloading plan', 'schedule', 'Open schedule'),
+          ops.published_schedule
+            ? h('div', { class: 'kpis', style: 'grid-template-columns:repeat(3,minmax(0,1fr))' }, stat(ops.forecast.on_time_count, 'Forecast ready by opening'), stat(ops.forecast.late_count, 'Forecast late'), stat(ops.forecast.unscheduled_count, 'Without a slot'))
+            : empty('No plan published yet', 'Once stalls are allocated, create and publish the unloading plan.')),
+        h('section', null, head('Recent changes', 'disruptions', 'All disruptions'),
+          table(['When', 'What'], disruptions.items.slice(0, 6).map((d) => [when(d.created_at), words(d.type)]), 'No disruptions recorded'))),
+      h('div', { class: 'stack', style: 'gap:22px' },
+        h('section', null, head('Needs attention'),
+          attention.length
+            ? h('div', { class: 'attention' }, attention.map(([text, to]) => h('a', { class: 'note', href: ctx.link(to) }, icon('alert'), h('span', null, text))))
+            : h('div', { class: 'note blue' }, icon('check'), h('span', null, 'Nothing needs your attention right now.'))),
+        h('section', { class: 'card' }, h('div', { class: 'section-title' }, h('h3', null, 'Event checklist'), h('span', { class: 'small muted' }, `${doneCount} of ${steps.length}`)), checklist))))
 }
 
 // ── Vendors ──
@@ -145,7 +212,7 @@ export async function vendors(ctx) {
   const holder = h('div')
   const draw = () => holder.replaceChildren(table(['Vendor', 'Needs', 'Vehicle, arrival', 'Stall', 'Status', 'Plan'],
     items.filter((v) => v.name.toLowerCase().includes(q.text) && (!q.status || v.status === q.status)).map((v) => [
-      h('div', null, btn(v.name, () => detail(v), 'link'), h('div', { class: 'small muted', style: 'padding-left:8px' }, words(v.category))),
+      h('div', { class: 'who' }, avatar(v.name), h('div', null, btn(v.name, () => detail(v), 'link'), h('div', { class: 'small muted', style: 'padding-left:6px' }, words(v.category)))),
       v.required_width_m ? `${v.required_width_m} × ${v.required_length_m} m${v.requires_electricity ? ', power' : ''}${v.requires_water ? ', water' : ''}` : chip('DRAFT', 'Incomplete'),
       h('div', null, words(v.vehicle_type), h('div', { class: 'small muted' }, when(v.eta_at))),
       stall[v.id] || '—', !open && v.status === 'CONFIRMED' ? h('div', null, chip('DECLINED', 'No stall'), h('div', { class: 'small muted' }, v.exclusion_reason || 'No compatible stall')) : chip(v.status),
@@ -178,7 +245,15 @@ export async function vendors(ctx) {
 
   function importCsv() {
     const out = h('div', { class: 'stack' })
-    const input = h('input', { type: 'file', accept: '.csv,text/csv', 'aria-label': 'CSV file' })
+    const input = h('input', { type: 'file', accept: '.csv,text/csv', 'aria-label': 'CSV file', class: 'sr-only' })
+    const picked = h('span', { class: 'drop-name' }, 'No file chosen')
+    const stepsRow = h('ol', { class: 'csv-steps' }, ['Choose a file', 'Check the preview', 'Import'].map((t, i) => h('li', { class: i === 0 ? 'now' : '' }, h('i', null, String(i + 1)), t)))
+    const stepTo = (n) => [...stepsRow.children].forEach((li, i) => { li.className = i < n ? 'done' : i === n ? 'now' : '' })
+    const choose = () => { picked.textContent = input.files[0]?.name || 'No file chosen'; drop.classList.toggle('has', !!input.files[0]); out.replaceChildren(); if (input.files[0]) { stepTo(1); send(false) } }
+    input.addEventListener('change', choose)
+    const drop = h('label', { class: 'drop', ondragover: (e) => { e.preventDefault(); drop.classList.add('over') }, ondragleave: () => drop.classList.remove('over'),
+      ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) { input.files = e.dataTransfer.files; choose() } } },
+    input, h('span', { class: 'drop-ic' }, icon('plus')), h('b', null, 'Drop a CSV here or click to choose'), picked)
     const send = async (commit) => {
       if (!input.files[0]) return toast('Choose a CSV file first', true)
       const data = new FormData()
@@ -189,16 +264,17 @@ export async function vendors(ctx) {
         show(report)
       } catch (error) { if (error.details?.rows) show(error.details); else toast(explain(error), true) }
     }
-    const show = (r) => out.replaceChildren(
-      h('p', null, `${r.row_count} row(s), ${r.valid_count} valid, ${r.errors.length} problem(s).`),
+    const show = (r) => out.replaceChildren(h('div', { class: 'stack' },
+      h('div', { class: 'csv-sum' }, h('div', null, h('b', null, r.row_count), 'rows'), h('div', { class: 'ok' }, h('b', null, r.valid_count), 'ready'), h('div', { class: r.errors.length ? 'bad' : '' }, h('b', null, r.errors.length), 'problems')),
+      r.errors.length > 0 && h('div', { class: 'note' }, 'Fix these rows in your spreadsheet, save it and choose the file again.'),
       r.errors.length ? table(['Row', 'Field', 'Problem'], r.errors.map((e) => [e.row, e.field, e.message])) : table(['Row', 'Name', 'Category'], r.rows.map((x) => [x.row, x.name, words(x.category)])),
-      !r.errors.length && btn(`Import ${r.row_count} vendor(s)`, () => send(true), 'solid'))
+      !r.errors.length && (stepTo(2), btn(`Import ${r.row_count} vendor(s)`, () => send(true), 'solid'))))
     const template = async () => {
       const blob = await api('GET', `${ctx.base}/vendors/import/template`, null, { raw: true })
       h('a', { href: URL.createObjectURL(blob), download: 'vendors-template.csv' }).click()
     }
     const close = modal('Import vendors from CSV', h('p', { class: 'muted' }, 'Nothing is created until you confirm the preview. All rows are imported together or not at all.'),
-      h('div', { class: 'row' }, btn('Download template', template), input, btn('Preview', () => send(false), 'solid')), out)
+      stepsRow, drop, h('div', { class: 'row between' }, h('span', { class: 'small muted' }, 'Columns follow the template: name, category, contact and needs.'), btn('Download template', template, 'sm')), out)
   }
 
   draw()
@@ -240,7 +316,7 @@ export async function volunteers(ctx) {
       btn('Edit zone', () => ask('Edit zone', zoneFields(z), 'Save', (v) => run(() => api('PATCH', `${ctx.base}/zones/${z.id}`, v), 'Zone saved')), 'link')))) : empty('No zones yet'),
     h('h2', null, 'Volunteers'),
     table(['Name', 'Zone', 'Shift', 'Status', 'Now', 'Contact', ''], people.map((p) => [
-      h('b', null, p.name), zones.items.find((z) => z.id === p.zone_id)?.name || '—',
+      h('div', { class: 'who' }, avatar(p.name), h('b', null, p.name)), zones.items.find((z) => z.id === p.zone_id)?.name || '—',
       `${time(p.shift_start_at)} to ${time(p.shift_end_at)}`,
       chip(!p.active ? 'CLOSED' : p.available === false ? 'STALE' : 'AVAILABLE', !p.active ? 'Inactive' : p.available === false ? 'Away' : 'Available'),
       busy(p.id), p.contact_phone ? h('div', null, p.contact_phone, h('div', { class: 'small muted' }, p.share_contact ? 'Shared with zone vendors' : 'Private')) : '—',
@@ -256,7 +332,7 @@ export async function allocation(ctx) {
   const name = Object.fromEntries(people.map((v) => [v.id, v.name]))
   const stallEls = venue.elements.filter((e) => e.kind === 'STALL')
   const code = Object.fromEntries(stallEls.map((e) => [e.id, e.code]))
-  const map = (taken) => planSvg(venue, { fill: (e) => (e.kind === 'STALL' ? (taken.has(e.id) ? '#f2b84b' : '#ead9b4') : null) })
+  const map = (taken) => planSvg(venue, { fill: (e) => (e.kind === 'STALL' ? (taken.has(e.id) ? '#ffd27a' : '#eef0f6') : null) })
   const active = records.items.filter((a) => a.status !== 'RELEASED')
 
   // Premium winners waiting to confirm. Finalising is blocked until each one confirms, is released or lapses.
@@ -298,8 +374,8 @@ export async function allocation(ctx) {
         h('h2', null, `Preview: ${candidate.assignments.length} matched, ${candidate.unmatched.length} unmatched (seed ${candidate.seed})`),
         table(['Vendor', 'Stall', 'Source'], candidate.assignments.map((a) => [name[a.vendor_id], code[a.stall_id], words(a.source)]), 'Nobody matched'),
         reasons.length > 0 && table(['Left out', 'Reason the vendor will see'], reasons.map(([id, input]) => [name[id], input])),
-        btn('Finalise allocation', (b) => {
-          if (!confirm('Finalise the allocation? It cannot be undone.')) return
+        btn('Finalise allocation', async (b) => {
+          if (!(await confirmed('Finalise the allocation?', 'It cannot be undone.', 'Finalise'))) return
           run(() => api('POST', `${ctx.base}/allocations/finalize`, { candidate_id: candidate.candidate_id, expected_revision: candidate.base_revision, excluded_vendors: reasons.map(([id, input]) => ({ vendor_id: id, reason: input.value })) }, { idem: true }), 'Allocation finalised', b)
         }, 'solid'))
     } catch (error) { toast(explain(error), true) } finally { button.disabled = false }

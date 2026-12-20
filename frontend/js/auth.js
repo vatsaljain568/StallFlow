@@ -1,5 +1,6 @@
 import { api, auth } from './api.js'
-import { h, btn, brand, form, toast, explain } from './ui.js'
+import { h, btn, brand, form, toast, explain, icon } from './ui.js'
+import { lights } from './motion.js'
 import { COGNITO } from './config.js'
 
 // Cognito managed login: authorization code flow with PKCE, public client (no secret).
@@ -60,9 +61,16 @@ export function signOut(event) {
   location.assign(`${COGNITO.domain}/logout?${new URLSearchParams({ client_id: COGNITO.clientId, logout_uri: redirectUri() })}`)
 }
 
-const frame = (...content) => h('div', null,
-  h('header', { class: 'top' }, brand('index.html')),
-  h('div', { class: 'center' }, h('div', { class: 'card stack' }, content)))
+// Split screen: a night view of the ground on one side, the form on the other.
+const POINTS = [['schedule', 'Plan who unloads where and when'], ['disruptions', 'Replan only what a closed bay breaks'], ['stall', 'Every vendor’s next step on their phone']]
+const frame = (...content) => h('div', { class: 'auth' },
+  h('aside', { class: 'auth-art' }, lights(26),
+    brand('index.html'),
+    h('div', { class: 'auth-copy' },
+      h('h2', null, 'Every stall set up before the gates open.'),
+      h('ul', null, POINTS.map(([ic, text], i) => h('li', { style: `--i:${i}` }, icon(ic), text)))),
+    h('div', { class: 'auth-foot small' }, 'Event operations for festive markets')),
+  h('main', { class: 'auth-main' }, h('div', { class: 'card stack auth-card' }, content)))
 
 async function enter(token) {
   auth.clear()

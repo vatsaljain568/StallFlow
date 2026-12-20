@@ -1,6 +1,6 @@
 // Venue builder: draw in metres, save a draft, publish a version. Frozen after allocation.
 import { api, all } from './api.js'
-import { h, btn, page, empty, ask, modal, run, toast, explain, addable, table, words, when, fieldset, toInput } from './ui.js'
+import { h, btn, page, empty, ask, modal, run, toast, explain, addable, table, words, when, fieldset, toInput, confirmed } from './ui.js'
 import { planSvg, KINDS } from './plan.js'
 import { scene3d } from './venue3d.js'
 import { newZone } from './quick.js'
@@ -26,7 +26,7 @@ export async function venueView(ctx) {
   const history = [], redone = []
   let last = JSON.stringify(layout)
   let revision = draft.draft_revision
-  const canvas = h('div'), side = h('div', { class: 'flat stack' }), status = h('p', { class: 'muted', role: 'status' }), problems = h('div')
+  const canvas = h('div', { class: 'vb-wrap' }), side = h('div', { class: 'flat stack' }), status = h('p', { class: 'muted', role: 'status' }), problems = h('div')
   const current = () => layout.elements.find((e) => e.id === selected)
   const schedule = () => { clearTimeout(timer); timer = setTimeout(save, 800) }
   const commit = () => {
@@ -50,45 +50,204 @@ export async function venueView(ctx) {
   ctx.quiet = () => editable
 
   const bad = () => new Set(issues.flatMap((i) => i.element_ids || []))
+
+  // ── The map: a camera over the ground, in metres. Scroll or pinch to zoom, drag empty space to pan.
+  const layer = h('div', { class: 'vb-layer' })
+  const zoomLabel = h('button', { type: 'button', class: 'vb-zoom', title: 'Fit the ground to the view' })
+  const stage = h('div', { class: 'vb-stage', tabindex: 0, 'aria-label': 'Venue map. Scroll or pinch to zoom; drag empty space to move around.' }, layer,
+    h('div', { class: 'vb-tools' },
+      btn('−', () => zoomBy(1 / 1.25), 'sm ghost icon-only', { 'aria-label': 'Zoom out', title: 'Zoom out (−)' }), zoomLabel,
+      btn('+', () => zoomBy(1.25), 'sm ghost icon-only', { 'aria-label': 'Zoom in', title: 'Zoom in (+)' }),
+      h('span', { class: 'vb-sep' }), btn('Fit', () => { fit(); drawCanvas() }, 'sm ghost', { title: 'Fit the ground (0)' })),
+    h('div', { class: 'vb-hint small' }, editable ? 'Scroll to zoom · drag empty space to move · drag the square handles to resize' : 'Scroll to zoom · drag to move around'))
+  zoomLabel.addEventListener('click', () => { fit(); drawCanvas() })
+  let cam = null, fitS = 1
+  const view = () => (editable ? layout : published || layout)
+  const size = () => [stage.clientWidth || 800, stage.clientHeight || 520]
+  function fit() {
+    const [W, H] = size(), g = view()
+    fitS = Math.max((g.width_m * 1.12) / W, (g.height_m * 1.18) / H)
+    cam = { s: fitS, x: g.width_m / 2 - (W * fitS) / 2, y: g.height_m / 2 - (H * fitS) / 2, auto: true }
+  }
+  function applyCam(svg = layer.querySelector('svg')) {
+    if (!svg) return
+    if (!cam) fit()
+    const [W, H] = size()
+    svg.setAttribute('viewBox', `${cam.x} ${cam.y} ${W * cam.s} ${H * cam.s}`)
+    zoomLabel.textContent = `${Math.round((fitS / cam.s) * 100)}%`
+  }
+  function zoomBy(factor, px, py) {
+    if (!cam) fit()
+    const [W, H] = size()
+    px ??= W / 2; py ??= H / 2
+    const mx = cam.x + px * cam.s, my = cam.y + py * cam.s
+    const s = Math.min(fitS * 3, Math.max(fitS / 16, cam.s / factor))
+    cam = { s, x: mx - px * s, y: my - py * s }
+    drawCanvas()
+  }
+  stage.addEventListener('wheel', (ev) => {
+    if (mode !== 'plan') return
+    ev.preventDefault()
+    const r = stage.getBoundingClientRect()
+    zoomBy(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0015)), ev.clientX - r.left, ev.clientY - r.top)
+  }, { passive: false })
+  // Until someone zooms or pans, keep the ground fitted to whatever size the map ends up.
+  new ResizeObserver(() => { if (!stage.isConnected) return; if (!cam || cam.auto) { fit(); drawCanvas() } else applyCam() }).observe(stage)
+
   function drawCanvas() {
     if (mode === '3d') {
       canvas.replaceChildren(scene3d(editable ? layout : published, { zones: zones.items }))
       return
     }
-    const source = editable ? layout : published || layout
+    if (canvas.firstChild !== stage) canvas.replaceChildren(stage)
+    const source = view()
     const flagged = bad()
-    const svg = planSvg(source, { selected, fill: (e) => (flagged.has(e.id) ? '#d4505f' : null) })
-    if (editable) drag(svg)
-    else svg.addEventListener('click', () => {})
-    canvas.replaceChildren(svg)
+    const svg = planSvg(source, { selected, fill: (e) => (flagged.has(e.id) ? '#f08a9e' : null) })
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
+    if (!cam) { layer.replaceChildren(svg); fit() }
+    const px = (n) => n * cam.s // a size that stays n screen pixels at any zoom
+    // The ground itself, drawn under the grid, with its size written at the corner.
+    svg.prepend(h('svg:rect', { x: 0, y: 0, width: source.width_m, height: source.height_m, class: 'vb-ground' }))
+    svg.append(h('svg:text', { x: source.width_m, y: source.height_m + px(18), 'text-anchor': 'end', class: `vb-dims${gesture === 'ground' ? ' live' : ''}`, 'font-size': px(gesture === 'ground' ? 14 : 12) }, `${source.width_m} × ${source.height_m} m`))
+    if (editable) {
+      const e = current()
+      const g = e && svg.querySelector(`[data-id="${e.id}"]`)
+      if (g) for (const hx of [0, 0.5, 1]) for (const hy of [0, 0.5, 1]) {
+        if (hx === 0.5 && hy === 0.5) continue
+        const cursor = hx === 0.5 ? 'ns' : hy === 0.5 ? 'ew' : (hx === hy ? 'nwse' : 'nesw')
+        g.append(h('svg:rect', { x: e.x_m + hx * e.width_m - px(5), y: e.y_m + hy * e.height_m - px(5), width: px(10), height: px(10), rx: px(2), class: 'vb-handle', 'data-h': `${hx},${hy}`, style: `cursor:${cursor}-resize`, 'stroke-width': px(1.5) }))
+      }
+      // Dimension lines along the top and left sides; they follow the item's turn and update while it changes.
+      if (g) {
+        const live = gesture === 'resize' ? ' live' : ''
+        const tag = (x, y, text) => {
+          const w = px(text.length * 6.6 + 12), ht = px(18)
+          return h('svg:g', { class: `vb-tag${live}` }, h('svg:rect', { x: x - w / 2, y: y - ht / 2, width: w, height: ht, rx: px(9) }),
+            h('svg:text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': px(11) }, text))
+        }
+        const off = px(16), tick = px(4)
+        const top = e.y_m - off, left = e.x_m - off
+        g.append(h('svg:g', { class: `vb-dim${live}`, 'stroke-width': px(1.2) },
+          h('svg:path', { d: `M${e.x_m} ${top}H${e.x_m + e.width_m}M${e.x_m} ${top - tick}v${tick * 2}M${e.x_m + e.width_m} ${top - tick}v${tick * 2}` }),
+          h('svg:path', { d: `M${left} ${e.y_m}V${e.y_m + e.height_m}M${left - tick} ${e.y_m}h${tick * 2}M${left - tick} ${e.y_m + e.height_m}h${tick * 2}` })),
+          tag(e.x_m + e.width_m / 2, top, `${e.width_m} m`), tag(left, e.y_m + e.height_m / 2, `${e.height_m} m`))
+        if (gesture === 'move') g.append(tag(e.x_m + e.width_m / 2, e.y_m + e.height_m + px(18), `x ${e.x_m} · y ${e.y_m} m`))
+      }
+      // Handles on the ground's right edge, bottom edge and corner change its size.
+      for (const [gx, gy, cursor] of [[1, 0.5, 'ew'], [0.5, 1, 'ns'], [1, 1, 'nwse']])
+        svg.append(h('svg:rect', { x: source.width_m * gx - px(6), y: source.height_m * gy - px(6), width: px(12), height: px(12), rx: px(6), class: 'vb-ghandle', 'data-g': `${gx},${gy}`, style: `cursor:${cursor}-resize`, 'stroke-width': px(2) }))
+    }
+    wire(svg)
+    layer.replaceChildren(svg)
+    applyCam(svg)
   }
 
-  function drag(svg) {
-    const at = (node, event) => new DOMPoint(event.clientX, event.clientY).matrixTransform(node.getScreenCTM().inverse())
-    svg.addEventListener('pointerdown', (event) => {
-      const id = event.target.closest('[data-id]')?.dataset.id
-      // Read the pointer before redrawing: the old drawing has no position once it is replaced.
-      const start = at(svg, event)
-      selected = id || null
-      const e = current()
-      drawCanvas(); drawSide()
-      if (!e) return
-      const origin = [e.x_m, e.y_m]
-      const move = (m) => {
-        const p = at(canvas.firstChild, m)
-        const x = snap(Math.max(0, Math.min(layout.width_m - e.width_m, origin[0] + p.x - start.x)))
-        const y = snap(Math.max(0, Math.min(layout.height_m - e.height_m, origin[1] + p.y - start.y)))
-        if (x === e.x_m && y === e.y_m) return
-        e.x_m = x; e.y_m = y; changed = true; drawCanvas()
+  // One pointer system for the map: resize, move, pan and pinch.
+  const pointers = new Map()
+  let gesture = null // 'move', 'resize' or 'ground' while a drag is changing something
+  let pinch = null
+  function wire(svg) {
+    const at = (event) => new DOMPoint(event.clientX, event.clientY).matrixTransform(layer.querySelector('svg').getScreenCTM().inverse())
+    svg.addEventListener('pointerdown', (ev) => {
+      if (ev.button > 1) return
+      pointers.set(ev.pointerId, ev)
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()]
+        pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), s: cam.s }
+        return
       }
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); commit(); drawSide(); drawStatus() }
-      addEventListener('pointermove', move); addEventListener('pointerup', up)
+      const start = at(ev)
+      const handle = ev.target.closest('[data-h]'), ghandle = ev.target.closest('[data-g]')
+      const id = editable && ev.button === 0 ? ev.target.closest('[data-id]')?.dataset.id : null
+      let move, moved = false
+      if (editable && ghandle) {
+        const [gx, gy] = ghandle.dataset.g.split(',').map(Number)
+        move = (m) => {
+          const p = at(m)
+          const w = gx === 1 ? Math.max(5, Math.round(p.x)) : layout.width_m, d = gy === 1 ? Math.max(5, Math.round(p.y)) : layout.height_m
+          if (w === layout.width_m && d === layout.height_m) return
+          layout.width_m = w; layout.height_m = d; changed = true; gesture = 'ground'; drawCanvas(); syncSide()
+        }
+      } else if (editable && handle && current()) {
+        const e = current(), [hx, hy] = handle.dataset.h.split(',').map(Number)
+        const a = ((e.rotation_deg || 0) * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a)
+        const o = { w: e.width_m, h: e.height_m, cx: e.x_m + e.width_m / 2, cy: e.y_m + e.height_m / 2 }
+        move = (m) => {
+          const p = at(m), dx = p.x - start.x, dy = p.y - start.y
+          // Work in the element's own turned axes, keeping the opposite side where it was.
+          const lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos
+          let l = -o.w / 2, r = o.w / 2, t = -o.h / 2, b = o.h / 2
+          if (hx === 0) l = Math.min(r - 0.5, l + lx); if (hx === 1) r = Math.max(l + 0.5, r + lx)
+          if (hy === 0) t = Math.min(b - 0.5, t + ly); if (hy === 1) b = Math.max(t + 0.5, b + ly)
+          const w = snap(r - l), d = snap(b - t)
+          if (hx === 0) l = r - w; else r = l + w
+          if (hy === 0) t = b - d; else b = t + d
+          const mx = (l + r) / 2, my = (t + b) / 2
+          const cx = o.cx + mx * cos - my * sin, cy = o.cy + mx * sin + my * cos
+          const x = snap(cx - w / 2), y = snap(cy - d / 2)
+          if (w === e.width_m && d === e.height_m && x === e.x_m && y === e.y_m) return
+          Object.assign(e, { width_m: w, height_m: d, x_m: x, y_m: y }); changed = true; gesture = 'resize'; drawCanvas(); syncSide()
+        }
+      } else if (id) {
+        selected = id
+        const e = current()
+        drawCanvas(); drawSide()
+        const origin = [e.x_m, e.y_m]
+        move = (m) => {
+          const p = at(m)
+          const x = snap(Math.max(0, Math.min(layout.width_m - e.width_m, origin[0] + p.x - start.x)))
+          const y = snap(Math.max(0, Math.min(layout.height_m - e.height_m, origin[1] + p.y - start.y)))
+          if (x === e.x_m && y === e.y_m) return
+          e.x_m = x; e.y_m = y; changed = true; gesture = 'move'; drawCanvas(); syncSide()
+        }
+      } else {
+        // Empty space: pan. A click without movement clears the selection.
+        const c0 = { ...cam }, sx = ev.clientX, sy = ev.clientY
+        stage.classList.add('panning')
+        move = (m) => {
+          if (Math.abs(m.clientX - sx) + Math.abs(m.clientY - sy) > 3) moved = true
+          cam = { ...c0, auto: false, x: c0.x - (m.clientX - sx) * c0.s, y: c0.y - (m.clientY - sy) * c0.s }
+          applyCam()
+        }
+        move.pan = true
+      }
+      const onMove = (m) => {
+        if (pointers.has(m.pointerId)) pointers.set(m.pointerId, m)
+        if (pinch && pointers.size === 2) {
+          const [a, b] = [...pointers.values()], r = stage.getBoundingClientRect()
+          const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+          const target = pinch.s * (pinch.d / Math.max(1, d))
+          zoomBy(cam.s / target, (a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top)
+          return
+        }
+        if (!pinch) move(m)
+      }
+      const up = (u) => {
+        pointers.delete(u.pointerId)
+        if (pointers.size) return
+        pinch = null
+        removeEventListener('pointermove', onMove); removeEventListener('pointerup', up); removeEventListener('pointercancel', up)
+        stage.classList.remove('panning')
+        if (gesture) { gesture = null; drawCanvas() }
+        if (move.pan) {
+          if (!moved && editable && selected) { selected = null; drawCanvas(); drawSide() }
+          return
+        }
+        commit(); drawSide(); drawStatus()
+      }
+      addEventListener('pointermove', onMove); addEventListener('pointerup', up); addEventListener('pointercancel', up)
     })
   }
 
+  // Keeps the panel's numbers in step with a drag, without rebuilding the panel.
+  function syncSide() {
+    const e = current()
+    for (const input of side.querySelectorAll('[data-key]')) if (e && input !== document.activeElement) input.value = e[input.dataset.key] ?? 0
+    for (const input of side.querySelectorAll('[data-ground]')) if (input !== document.activeElement) input.value = layout[input.dataset.ground]
+  }
   const number = (label, key, step = 0.5, min = 0) => {
     const e = current()
-    return h('label', { class: 'field' }, label, h('input', { type: 'number', step, min, value: e[key] ?? 0, onchange: (x) => { e[key] = Number(x.target.value); touch() } }))
+    return h('label', { class: 'field' }, label, h('input', { type: 'number', step, min, value: e[key] ?? 0, 'data-key': key, onchange: (x) => { e[key] = Number(x.target.value); touch() } }))
   }
   const flag = (label, get, set) => { const box = h('input', { type: 'checkbox', onchange: () => { set(box.checked); touch() } }); box.checked = get; return h('label', { class: 'check' }, box, label) }
   const pick = (label, value, choices, set) => h('label', { class: 'field' }, label, h('select', { value: value ?? '', onchange: (x) => { set(x.target.value); touch() } }, choices.map(([v, t]) => h('option', { value: v }, t))))
@@ -103,8 +262,8 @@ export async function venueView(ctx) {
     const e = current()
     drawProblems()
     if (!e || !editable) {
-      side.replaceChildren(editable ? h('p', null, 'Add an element, then drag it. Select one to edit it; arrow keys nudge it. ⌘Z or Ctrl+Z undoes.') : h('p', null, 'The published layout.'), editable ? problems : '',
-        ...(editable ? [h('div', { class: 'fields' }, [['Ground width (m)', 'width_m'], ['Ground depth (m)', 'height_m']].map(([label, key]) => h('label', { class: 'field' }, label, h('input', { type: 'number', min: 5, step: 1, value: layout[key], onchange: (x) => { layout[key] = Number(x.target.value); touch() } }))))] : []))
+      side.replaceChildren(editable ? h('p', null, 'Add an element, then drag it. Select one to resize it with its handles; arrow keys nudge it. Drag the round handles on the ground’s edge to change its size. + and − zoom, 0 fits. ⌘Z or Ctrl+Z undoes.') : h('p', null, 'The published layout.'), editable ? problems : '',
+        ...(editable ? [h('div', { class: 'fields' }, [['Ground width (m)', 'width_m'], ['Ground depth (m)', 'height_m']].map(([label, key]) => h('label', { class: 'field' }, label, h('input', { type: 'number', min: 5, step: 1, value: layout[key], 'data-ground': key, onchange: (x) => { layout[key] = Number(x.target.value); touch() } }))))] : []))
       return
     }
     const p = (e.properties ||= {})
@@ -189,8 +348,8 @@ export async function venueView(ctx) {
     const close = modal('Venue templates',
       h('p', { class: 'muted' }, 'Save a layout once and reuse it for your next event. Applying a template replaces this draft.'),
       table(['Name', 'Size', 'Elements', ''], list.map((t) => [t.name, `${t.width_m} × ${t.height_m} m`, t.element_count, h('div', { class: 'row' },
-        editable && btn('Apply', async () => { if (!confirm(`Replace this draft with “${t.name}”?`)) return; close(); clearTimeout(timer); changed = false; await run(() => api('POST', `${ctx.base}/venue/apply-template`, { template_id: t.id, expected_draft_revision: revision }), 'Template applied') }, 'sm solid'),
-        btn('Delete', async () => { if (!confirm(`Delete template “${t.name}”?`)) return; await run(() => api('DELETE', `/venue-templates/${t.id}`), 'Template deleted'); close() }, 'sm danger'))]), 'No templates yet'),
+        editable && btn('Apply', async () => { if (!(await confirmed(`Replace this draft with “${t.name}”?`, 'Your current draft is replaced by the template.', 'Replace draft'))) return; close(); clearTimeout(timer); changed = false; await run(() => api('POST', `${ctx.base}/venue/apply-template`, { template_id: t.id, expected_draft_revision: revision }), 'Template applied') }, 'sm solid'),
+        btn('Delete', async () => { if (!(await confirmed(`Delete template “${t.name}”?`, 'This cannot be undone.', 'Delete template', true))) return; await run(() => api('DELETE', `/venue-templates/${t.id}`), 'Template deleted'); close() }, 'sm danger'))]), 'No templates yet'),
       btn('Save this venue as a template', async () => { if (changed) await save(); close(); ask('Save as template', [['name', 'Template name', 'text', { required: true, full: true }]], 'Save', (v) => run(() => api('POST', '/venue-templates', { name: v.name, source_event_id: ctx.eid }), 'Template saved')) }))
   }
 
@@ -206,10 +365,16 @@ export async function venueView(ctx) {
     status,
     !editable && h('div', { class: 'note blue' }, h('b', null, 'The layout is frozen. '), 'Stalls were allocated against it. Close bays under Disruptions.'),
     editable && h('div', { class: 'row' }, h('span', { class: 'small' }, 'Add:'), Object.keys(KINDS).map((k) => btn(words(k), () => add(k), 'sm'))),
-    h('div', { class: 'two', style: 'grid-template-columns:minmax(0,3fr) minmax(260px,1fr)' }, canvas, side),
+    h('div', { class: 'two vb-layout' }, canvas, side),
     bays)
   const keys = (event) => {
     if (!root.isConnected) return removeEventListener('keydown', keys)
+    const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')
+    if (!typing && mode === 'plan' && !event.metaKey && !event.ctrlKey) {
+      if (event.key === '+' || event.key === '=') { zoomBy(1.25); return event.preventDefault() }
+      if (event.key === '-' || event.key === '_') { zoomBy(1 / 1.25); return event.preventDefault() }
+      if (event.key === '0') { fit(); drawCanvas(); return event.preventDefault() }
+    }
     if (!editable || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')) return
     const key = event.key.toLowerCase()
     if ((event.metaKey || event.ctrlKey) && (key === 'z' || key === 'y')) {

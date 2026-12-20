@@ -1,6 +1,6 @@
 // Volunteer screens (phone first).
 import { api, all } from './api.js'
-import { h, btn, chip, empty, ask, run, words, time } from './ui.js'
+import { h, btn, chip, empty, ask, run, words, time, tiles, icon } from './ui.js'
 import { scene3d } from './venue3d.js'
 import { updatesView, accountView } from './shared.js'
 
@@ -8,18 +8,31 @@ const tasksOf = (ctx, state) => all(`${ctx.base}/volunteers/${ctx.id}/tasks${sta
 const title = (t) => (t.type === 'UNLOADING' ? `Unload ${t.vendor_name} at ${t.bay_code}` : `${words(t.category)} help for ${t.vendor_name}`)
 // A released hold is a finished job, not something the volunteer lost.
 const stateChip = (t) => (t.validity === 'STALE' ? chip('STALE') : t.state === 'RELEASED' ? chip('DONE', 'Finished') : chip(t.state))
-const card = (t) => h('a', { class: 'card stack', style: 'text-decoration:none;gap:6px', href: `#/h/task/${t.task_id}` },
-  h('div', { class: 'row between' }, h('h3', null, title(t)), stateChip(t)),
-  h('div', { class: 'muted' }, t.start_at ? `${time(t.start_at)}${t.end_at ? ` to ${time(t.end_at)}` : ''} · stall ${t.stall_code || '—'}` : `Stall ${t.stall_code || '—'}`))
+// Time first: volunteers scan their list by when, then what.
+const card = (t) => h('a', { class: 'tcard' + (t.validity === 'STALE' ? ' stale' : ''), href: `#/h/task/${t.task_id}` },
+  h('div', { class: 'tc-time' }, h('b', null, t.start_at ? time(t.start_at).replace(/ ?[ap]m$/i, '') : '—'), h('small', null, t.start_at ? time(t.start_at).slice(-2) : '')),
+  h('div', { class: 'tc-main' }, h('h3', null, title(t)), h('div', { class: 'small muted' }, `Stall ${t.stall_code || '—'}${t.end_at ? `, until ${time(t.end_at)}` : ''}`)),
+  stateChip(t), icon('chevron'))
+// How far through the shift we are, as a share.
+const shiftShare = (me) => {
+  const a = new Date(me.shift_start_at), b = new Date(me.shift_end_at), n = Date.now()
+  return !me.shift_start_at || !me.shift_end_at || b <= a ? null : Math.max(0, Math.min(1, (n - a) / (b - a)))
+}
 
 export async function home(ctx) {
   const [me, tasks, zones] = await Promise.all([api('GET', `${ctx.base}/volunteers/${ctx.id}`), tasksOf(ctx), api('GET', `${ctx.base}/zones`)])
   const zone = zones.items.find((z) => z.id === me.zone_id)
   const now = tasks.find((t) => ['RESERVED', 'ACTIVE'].includes(t.state))
   const away = () => ask(me.available === false ? 'I’m available again' : 'I’m not available', [['reason', 'Reason', 'text', { full: true }]], 'Save', (v) => run(() => api('POST', `${ctx.base}/volunteers/${ctx.id}/availability`, { available: me.available === false, reason: v.reason }), 'Saved'))
-  return [h('div', { class: 'hero stack', style: 'gap:6px' }, h('div', { class: 'small', style: 'opacity:.75' }, zone?.name || 'No zone yet'), h('h2', null, `Hi ${me.name}`), h('div', null, `Shift ${time(me.shift_start_at)} to ${time(me.shift_end_at)}`), h('div', null, h('span', { class: 'chip' }, me.available === false ? 'Away' : 'Available'))),
-    now ? h('div', { class: 'act stack' }, h('div', null, 'Doing now'), h('h2', null, title(now)), h('a', { class: 'btn solid', href: `#/h/task/${now.task_id}` }, 'Open task')) : empty('Nothing right now', tasks.length ? 'Your next tasks are below.' : 'New tasks appear here.'),
-    tasks.filter((t) => t !== now).slice(0, 3).map(card),
+  const share = shiftShare(me)
+  const next = tasks.filter((t) => t !== now && !['RELEASED', 'CANCELLED'].includes(t.state)).slice(0, 3)
+  return [h('div', { class: 'hero stack', style: 'gap:6px' }, h('div', { class: 'small', style: 'opacity:.75' }, zone?.name || 'No zone yet'), h('h2', null, `Hi ${me.name}`), h('div', null, `Shift ${time(me.shift_start_at)} to ${time(me.shift_end_at)}`),
+      share != null && h('div', { class: 'shift', role: 'progressbar', 'aria-label': 'Shift progress', 'aria-valuenow': Math.round(share * 100), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${share * 100}%` })),
+      h('div', null, h('span', { class: 'chip' }, me.available === false ? 'Away' : 'Available'))),
+    now ? h('div', { class: 'act stack' }, h('div', { class: 'small', style: 'font-weight:700;color:var(--coral)' }, 'Doing now'), h('h2', null, title(now)), h('div', { class: 'muted' }, `Stall ${now.stall_code || '—'}${now.start_at ? `, from ${time(now.start_at)}` : ''}`), h('a', { class: 'btn solid wide', href: `#/h/task/${now.task_id}` }, 'Open task')) : empty('Nothing right now', next.length ? 'Your next tasks are below.' : 'New tasks appear here.'),
+    next.length > 0 && h('h3', { style: 'margin:6px 2px 0' }, 'Coming up'),
+    next.map(card),
+    tiles([['#/h/tasks', 'All tasks', 'tasks', `${tasks.length} in total`], ['#/h/zone', 'My zone', 'pin', zone?.name || 'Not set']]),
     btn(me.available === false ? 'I’m available again' : 'I’m not available', away, 'wide'),
     h('p', { class: 'small muted' }, 'Saying you are away doesn’t end work you have started; the organiser reassigns it.')]
 }

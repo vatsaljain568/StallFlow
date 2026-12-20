@@ -1,6 +1,7 @@
 // Vendor screens (phone first).
 import { api } from './api.js'
-import { h, btn, chip, empty, form, ask, run, words, when, time, rupees, toInput } from './ui.js'
+import { h, btn, chip, empty, form, ask, run, words, when, time, rupees, toInput, tiles, journey, icon } from './ui.js'
+import { until } from './org-setup.js'
 import { scene3d } from './venue3d.js'
 import { vendorFields, vendorBody } from './org-setup.js'
 import { updatesView, accountView } from './shared.js'
@@ -16,6 +17,19 @@ const complete = (v) => NEEDED.every((k) => v[k] != null)
 // "Confirmed" only means they said yes; say where the stall stands.
 const standing = (ctx, v) => (v.status !== 'CONFIRMED' ? words(v.status) : !before(ctx) ? 'No stall' : complete(v) ? 'Waiting for a stall' : 'Confirmed')
 const link = (to, label, cls = 'btn') => h('a', { class: cls, href: `#/v/${to}` }, label)
+const JOURNEY = ['Accept', 'Needs', 'Stall', 'Time', 'Arrive', 'Ready']
+function stepOf(v) {
+  if (['INVITED', 'DECLINED'].includes(v.status)) return 0
+  if (v.status === 'CONFIRMED') return complete(v) ? 2 : 1
+  if (v.status === 'ALLOCATED') return 3
+  if (v.status === 'SCHEDULED') return 4
+  if (['WAITING', 'CALLED', 'UNLOADING', 'SETTING_UP'].includes(v.status)) return 5
+  return v.status === 'READY' ? 6 : -1
+}
+// The one thing a vendor needs on the day: when and where.
+const arriveCard = (a) => h('div', { class: 'arrive' },
+  h('div', null, h('small', null, 'Arrive by'), h('strong', { class: 'rz' }, time(a.recommended_arrival_at)), h('span', { class: 'soon' }, icon('clock'), until(a.recommended_arrival_at))),
+  h('dl', null, h('div', null, h('dt', null, 'Bay'), h('dd', null, a.bay_code)), h('div', null, h('dt', null, 'Unload'), h('dd', null, `${time(a.unload_start_at)}`)), h('div', null, h('dt', null, 'Helpers'), h('dd', null, a.helper_count))))
 
 export async function home(ctx) {
   const [v, allocation, plan] = await Promise.all([get(ctx), allocationOf(ctx), scheduleOf(ctx)])
@@ -42,11 +56,17 @@ export async function home(ctx) {
       SETTING_UP: ['Set up your stall', 'Tell us when you are ready for customers.', 'arrival', 'I’m ready'],
       READY: ['You’re ready for customers', ctx.event.stage === 'OPEN' ? 'Ask for help any time.' : 'Gates open ' + time(ctx.event.opening_at), ctx.event.stage === 'OPEN' ? 'help' : 'stall', ctx.event.stage === 'OPEN' ? 'Request help' : 'My stall'],
     }[v.status] || [words(v.status), '']
-    action = h('div', { class: 'act stack' }, h('h2', null, title), h('p', null, text), to && link(to, label, 'btn solid wide'))
+    const card = v.status === 'SCHEDULED' && a?.unload_start_at && a.validity !== 'STALE'
+    action = card ? h('div', { class: 'act stack' }, h('h2', null, 'Your unloading slot'), arriveCard(a), h('p', { class: 'small muted' }, 'Check in at the gate when you reach the venue.'), link(to, label, 'btn solid wide'))
+      : h('div', { class: 'act stack' }, h('h2', null, title), h('p', null, text), to && link(to, label, 'btn solid wide'))
   }
+  const at = stepOf(v)
   return [h('div', { class: 'hero stack', style: 'gap:6px' }, h('div', { class: 'small', style: 'opacity:.75' }, ctx.event.location), h('h2', null, ctx.event.name), h('div', null, `Opens ${when(ctx.event.opening_at)}`), h('div', null, h('span', { class: 'chip' }, standing(ctx, v)))),
+    at >= 0 && h('div', { class: 'card' }, journey(JOURNEY, at)),
     action,
-    h('div', { class: 'stack', style: 'gap:8px' }, link('needs', 'My needs'), ctx.event.stage === 'ONBOARDING' && link('bids', 'Premium stall bidding'), link('requests', 'My help requests'), link('account', 'Account and sign out'))]
+    tiles([['#/v/needs', 'My needs', 'vendors', before(ctx) ? 'Size, power, vehicle' : 'Contact details'], ['#/v/stall', 'My stall', 'stall', allocation?.stall_code || 'Not yet'],
+      ['#/v/schedule', 'Schedule', 'schedule', a?.unload_start_at ? time(a.recommended_arrival_at) : 'Not yet'], ctx.event.stage === 'ONBOARDING' ? ['#/v/bids', 'Premium bids', 'auction', 'Simulated'] : ['#/v/requests', 'Help requests', 'assistance', ctx.event.stage === 'OPEN' ? 'Ask for a hand' : 'Opens with event'],
+      ['#/v/account', 'Account', 'account', 'Sign out']])]
 }
 
 export async function needs(ctx) {
@@ -101,7 +121,7 @@ export async function schedule(ctx) {
   if (!a) return [h('h1', null, 'My schedule'), empty('No unloading time yet', 'It appears when the organiser publishes the plan.'), later]
   return [h('h1', null, 'My schedule'), h('p', { class: 'muted' }, `Plan version ${plan.number}, published ${when(plan.published_at)}`),
     a.validity === 'STALE' && h('div', { class: 'note' }, h('b', null, 'This time is out of date. '), a.explanation || 'Wait for the new plan.'),
-    a.unload_start_at ? h('div', { class: 'hero stack' }, h('div', null, 'Arrive by'), h('div', { class: 'rz', style: 'font-size:56px' }, time(a.recommended_arrival_at)),
+    a.unload_start_at ? h('div', { class: 'hero stack' }, h('div', null, 'Arrive by'), h('div', { class: 'rz', style: 'font-size:56px;line-height:1' }, time(a.recommended_arrival_at)), a.validity !== 'STALE' && h('div', null, h('span', { class: 'chip' }, until(a.recommended_arrival_at))),
       h('dl', { class: 'kv' }, h('dt', null, 'Loading bay'), h('dd', null, a.bay_code), h('dt', null, 'Unloading'), h('dd', null, `${time(a.unload_start_at)} to ${time(a.unload_end_at)}`), h('dt', null, 'Helpers'), h('dd', null, a.helper_count), h('dt', null, 'Stall ready by'), h('dd', null, time(a.estimated_ready_at))),
       h('div', null, h('span', { class: 'chip' }, words(a.classification)))) : empty('No time in this plan', a.explanation),
     a.unload_start_at && a.validity !== 'STALE' && (a.acknowledged_at ? h('p', { class: 'muted' }, `You confirmed you saw this at ${time(a.acknowledged_at)}.`) : btn('I’ve seen this plan', (b) => run(() => api('POST', `${mine(ctx)}/schedule/ack`, { schedule_id: plan.schedule_id }), 'Thanks', b), 'go wide')),

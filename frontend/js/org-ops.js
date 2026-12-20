@@ -1,7 +1,8 @@
 // Live-day organiser screens: plan, gate, disruptions, help, analytics, notifications.
 import { api, all } from './api.js'
-import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, explain, fieldset, words, when, time, rupees, toInput } from './ui.js'
+import { h, btn, page, table, chip, stat, empty, form, ask, modal, run, toast, explain, fieldset, words, when, time, rupees, toInput, icon, avatar, ring, gauge, donut } from './ui.js'
 import { planSvg } from './plan.js'
+import { until } from './org-setup.js'
 import { timeline } from './timeline.js'
 import { scene3d } from './venue3d.js'
 
@@ -91,6 +92,13 @@ export async function live(ctx) {
     if (v.status === 'SETTING_UP') return [btn('Record ready', act(v.vendor_id, 'ready', {}, `${v.name} is ready`), 'sm solid')]
     return [btn('Correct times', () => correct(v), 'sm')]
   }
+  // Minutes past the time they should have arrived, for vendors not yet on site.
+  const late = (v) => {
+    const due = v.assignment?.recommended_arrival_at
+    if (!due || !['ALLOCATED', 'SCHEDULED'].includes(v.status) || !['SETUP_ACTIVE', 'ALLOCATION_FINALIZED'].includes(ctx.event.stage)) return 0
+    const m = Math.floor((Date.now() - new Date(due)) / 60000)
+    return m > 0 ? m : 0
+  }
   const groups = [['Waiting on site', ['WAITING']], ['Called and unloading', ['CALLED', 'UNLOADING']], ['Setting up', ['SETTING_UP']], ['Not arrived', ['ALLOCATED', 'SCHEDULED']], ['Ready', ['READY']]]
   const rows = (states) => ops.vendors.filter((v) => states.includes(v.status)).sort((a, b) => String(a.assignment?.unload_start_at).localeCompare(String(b.assignment?.unload_start_at)))
 
@@ -117,31 +125,53 @@ export async function live(ctx) {
   const view = ctx.args[0] || 'queue'
   const tabs = h('div', { class: 'seg' }, [['queue', 'Queue'], ['timeline', 'Timeline'], ['ground', 'Ground view']].map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(view === k), onclick: () => ctx.go(ctx.link(`live/${k}`)) }, label)))
   const stallStatus = Object.fromEntries(ops.vendors.map((v) => [v.stall_id, v.status]))
-  const COLOUR = { READY: '#3f8f6b', SETTING_UP: '#e8a33d', UNLOADING: '#5b7fb8', CALLED: '#8aa6d6', WAITING: '#d9647b' }
+  const COLOUR = { READY: '#3fc595', SETTING_UP: '#f4a91f', UNLOADING: '#5b8ff0', CALLED: '#a9c1f5', WAITING: '#f08a9e' }
   let body
   if (view === 'timeline') body = timeline(ops.vendors.map((v) => v.assignment).filter(Boolean), { bays: ops.bays, vendorName: w.vendorName, stallOf: Object.fromEntries(ops.vendors.map((v) => [v.vendor_id, w.code[v.stall_id]])), ops: w.status, opening: ctx.event.opening_at })
-  else if (view === 'ground') body = w.venue ? h('div', { class: 'stack' }, planSvg(w.venue, { fill: (e) => (e.kind === 'STALL' ? COLOUR[stallStatus[e.id]] || '#ead9b4' : null) }),
+  else if (view === 'ground') body = w.venue ? h('div', { class: 'stack' }, planSvg(w.venue, { fill: (e) => (e.kind === 'STALL' ? COLOUR[stallStatus[e.id]] || '#eef0f6' : null) }),
     h('div', { class: 'row small' }, Object.entries(COLOUR).map(([k, c]) => h('span', { class: 'row' }, h('span', { style: `width:14px;height:14px;background:${c}` }), words(k)))),
     scene3d(w.venue, { colour: (e) => COLOUR[stallStatus[e.id]] })) : empty('No published venue')
   else body = h('div', { class: 'stack' },
-    h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' }, ops.bays.map((b) => {
+    h('div', { class: 'grid bays', style: 'grid-template-columns:repeat(auto-fit,minmax(200px,1fr))' }, ops.bays.map((b) => {
       const o = ops.active_operations.find((x) => x.bay_id === b.bay_id)
-      return h('div', { class: 'card stack' }, h('div', { class: 'row between' }, h('h2', null, b.code), chip(b.closed ? 'STALE' : o ? 'UNLOADING' : 'AVAILABLE', b.closed ? 'Closed' : o ? words(o.state === 'CALLED' ? 'CALLED' : 'UNLOADING') : 'Free')),
+      const start = o && (o.actual_start_at || o.called_at)
+      return h('div', { class: `card bay-card ${b.closed ? 'is-closed' : o ? 'is-busy' : 'is-free'}` },
+        h('div', { class: 'row between' }, h('div', { class: 'bay-code' }, icon('truck'), h('h2', null, b.code)), chip(b.closed ? 'STALE' : o ? 'UNLOADING' : 'AVAILABLE', b.closed ? 'Closed' : o ? words(o.state === 'CALLED' ? 'CALLED' : 'UNLOADING') : 'Free')),
         b.closed && h('p', { class: 'small' }, b.closed_until_at ? `Closed until ${time(b.closed_until_at)}` : 'Closed until reopened'),
-        o && h('p', null, h('b', null, w.vendorName[o.vendor_id]), h('br'), `Due to finish ${time(o.expected_end_at)} · ${w.names(o.volunteer_ids)}`))
+        o ? h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:12px' }, start && ring(start, o.expected_end_at, `Due to finish ${time(o.expected_end_at)}`),
+          h('div', null, h('b', null, w.vendorName[o.vendor_id]), h('div', { class: 'small muted' }, `Due ${time(o.expected_end_at)} · ${w.names(o.volunteer_ids) || 'no helpers'}`)))
+          : !b.closed && h('p', { class: 'small muted' }, 'Ready for the next van'))
     })),
-    groups.map(([title, states]) => h('div', { class: 'stack', style: 'gap:8px' }, h('h2', null, `${title} (${rows(states).length})`),
-      rows(states).map((v) => h('div', { class: 'flat row between' },
-        h('div', null, h('b', null, v.name), h('div', { class: 'small muted' }, `Stall ${w.code[v.stall_id] || '—'}`)),
-        h('div', { class: 'row' }, v.assignment?.unload_start_at ? h('span', null, `Bay ${bay(v.assignment.bay_id)} at ${time(v.assignment.unload_start_at)}`) : h('span', { class: 'muted' }, 'No slot'), v.assignment && chip(v.assignment.validity === 'STALE' ? 'STALE' : v.assignment.classification)),
+    groups.map(([title, states]) => h('div', { class: 'stack q-group', style: 'gap:8px' }, h('h2', null, title, h('span', { class: 'count' }, rows(states).length)),
+      rows(states).map((v) => h('div', { class: `flat row between q-row${late(v) ? ' is-late' : ''}` },
+        h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:12px' }, avatar(v.name), h('div', null, h('b', null, v.name), h('div', { class: 'small muted' }, `Stall ${w.code[v.stall_id] || '—'}`))),
+        h('div', { class: 'row' }, v.assignment?.unload_start_at ? h('span', null, `Bay ${bay(v.assignment.bay_id)} at ${time(v.assignment.unload_start_at)}`) : h('span', { class: 'muted' }, 'No slot'), late(v) ? h('span', { class: 'chip bad' }, `${late(v)} min late`) : v.assignment && chip(v.assignment.validity === 'STALE' ? 'STALE' : v.assignment.classification)),
         h('div', { class: 'row' }, buttons(v)))))))
 
   return h('div', { class: 'stack' },
     page('Live setup', `Load-in closes ${time(ctx.event.load_in_end_at)}. Gates open ${time(ctx.event.opening_at)}.`, tabs),
-    h('div', { class: 'grid' }, stat(ops.vendors.length, 'vendors'), stat(ops.counts.ready_count, 'ready (actual)'), stat(rows(['WAITING']).length, 'waiting on site'), stat(`${ops.bays.filter((b) => b.operation_id).length}/${ops.bays.length}`, 'bays in use'), stat(`${ops.volunteers.filter((v) => v.busy).length}/${ops.volunteers.length}`, 'volunteers busy')),
+    mission(ctx, ops, rows(['WAITING']).length, ops.vendors.filter(late).length),
     ['ALLOCATION_FINALIZED', 'SETUP_ACTIVE'].includes(ctx.event.stage) && h('form', { class: 'flat row', onsubmit: (e) => { e.preventDefault(); code.value && scan(code.value) } }, h('b', null, 'Gate check-in by QR'), h('div', { style: 'flex:1;min-width:220px' }, code), h('button', { type: 'submit', class: 'btn solid' }, 'Check in'), 'BarcodeDetector' in window && btn('Scan with camera', camera)),
     body,
     reports.items.length > 0 && h('div', { class: 'stack' }, h('h2', null, 'Reports from vendors'), reports.items.map((r) => h('div', { class: 'note' }, h('b', null, r.vendor_name), ` · ${words(r.kind)} · ${when(r.created_at)}`, h('div', null, r.description)))))
+}
+
+// The live header: how close we are to opening, and what needs eyes now.
+function mission(ctx, ops, waiting, lateCount) {
+  const total = ops.vendors.length, ready = ops.counts.ready_count || 0
+  const share = total ? ready / total : 0
+  const busy = ops.bays.filter((b) => b.operation_id).length, closed = ops.bays.filter((b) => b.closed).length
+  const big = (value, label, tone) => h('div', { class: `m-cell ${tone || ''}` }, h('b', null, value), h('span', null, label))
+  const opensIn = new Date(ctx.event.opening_at) - Date.now()
+  return h('section', { class: 'mission', 'aria-label': 'Setup at a glance' },
+    h('div', { class: 'm-ready' },
+      h('div', { class: 'row between' }, h('span', null, 'Stalls ready'), h('b', null, `${ready} of ${total}`)),
+      h('div', { class: 'm-bar', role: 'progressbar', 'aria-valuenow': Math.round(share * 100), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Stalls ready' }, h('i', { style: `width:${share * 100}%` })),
+      h('div', { class: 'small' }, opensIn > 0 ? `Gates open ${until(ctx.event.opening_at)}, at ${time(ctx.event.opening_at)}` : `Gates opened at ${time(ctx.event.opening_at)}`)),
+    big(waiting, 'waiting on site', waiting ? 'warn' : ''),
+    big(lateCount, 'running late', lateCount ? 'bad' : ''),
+    big(`${busy}/${ops.bays.length - closed}`, closed ? `bays in use, ${closed} closed` : 'bays in use', closed ? 'bad' : ''),
+    big(`${ops.volunteers.filter((v) => v.busy).length}/${ops.volunteers.length}`, 'volunteers busy'))
 }
 
 // ── Disruptions ──
@@ -211,6 +241,7 @@ export async function assistance(ctx) {
 }
 
 // ── Analytics ──
+const STATUS_COLOUR = { READY: '#1d936a', SETTING_UP: '#f4a91f', UNLOADING: '#3a6fd6', CALLED: '#8fb0ee', WAITING: '#ee6c4d', SCHEDULED: '#c2c8da', ALLOCATED: '#dce0eb', NO_SHOW: '#cf3f5a', CANCELLED: '#8b92ab' }
 export async function analytics(ctx) {
   const a = await api('GET', `${ctx.base}/analytics`)
   const mins = (m) => (m?.mean == null ? '—' : `${Math.round(m.mean)} min`)
@@ -218,10 +249,13 @@ export async function analytics(ctx) {
   return h('div', { class: 'stack' },
     page('Analytics', 'Actual figures come from times recorded on the ground; forecasts come from the published plan. They are kept apart.'),
     h('h2', null, 'Actual so far'),
-    h('div', { class: 'grid' }, stat(`${a.actual.ready_count}/${a.actual.vendors_total}`, 'stalls ready'), stat(a.actual.ready_before_opening_count, 'ready before opening'), stat(mins(a.actual.wait_min), `average wait (n=${a.actual.wait_min.sample_size})`), stat(mins(a.actual.setup_min), `average setup (n=${a.actual.setup_min.sample_size})`), stat(pct(a.actual.bay_utilisation_pct), 'bay use'), stat(pct(a.actual.volunteer_utilisation_pct), 'volunteer time unloading')),
+    h('div', { class: 'grid' }, stat(`${a.actual.ready_count}/${a.actual.vendors_total}`, 'stalls ready'), stat(a.actual.ready_before_opening_count, 'ready before opening'), stat(mins(a.actual.wait_min), `average wait (n=${a.actual.wait_min.sample_size})`), stat(mins(a.actual.setup_min), `average setup (n=${a.actual.setup_min.sample_size})`), ),
     h('div', { class: 'grid' }, stat(a.actual.waiting_not_started_count, 'waiting to start'), stat(a.actual.wait_min.max == null ? '—' : `${Math.round(a.actual.wait_min.max)} min`, 'longest wait')),
-    h('h2', null, 'Vendors by status'),
-    Object.keys(a.actual.vendors_by_status).length ? h('div', { class: 'grid' }, Object.entries(a.actual.vendors_by_status).map(([status, n]) => stat(n, words(status).toLowerCase()))) : empty('No vendors yet'),
+    h('div', { class: 'two', style: 'grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)' },
+      h('div', { class: 'stack' }, h('h2', null, 'Vendors by status'),
+        Object.keys(a.actual.vendors_by_status).length ? donut(Object.entries(a.actual.vendors_by_status), STATUS_COLOUR) : empty('No vendors yet')),
+      h('div', { class: 'stack' }, h('h2', null, 'Use of bays and volunteers'),
+        h('div', { class: 'grid', style: 'grid-template-columns:1fr 1fr' }, gauge(a.actual.bay_utilisation_pct, 'Bay use'), gauge(a.actual.volunteer_utilisation_pct, 'Volunteer time unloading')))),
     h('h2', null, 'Forecast from the published plan'),
     h('div', { class: 'grid' }, stat(`${a.projected.on_time_count}/${a.projected.denominator}`, 'forecast ready by opening'), stat(a.projected.late_count, 'forecast late'), stat(a.projected.unscheduled_count, 'without a slot'), stat(a.unresolved.disruption_count, 'disruptions'), stat(a.schedule.replans, 'replans')),
     h('h2', null, 'Assistance and premium'),
