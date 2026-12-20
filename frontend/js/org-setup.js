@@ -352,8 +352,8 @@ export async function allocation(ctx) {
   const pins = []
   const pinList = h('div', { class: 'row' })
   const result = h('div', { class: 'stack' })
-  const confirmed = people.filter((v) => v.status === 'CONFIRMED')
-  const vendorPick = h('select', { 'aria-label': 'Vendor', 'data-filter': true }, confirmed.map((v) => h('option', { value: v.id }, v.name)))
+  const ready = people.filter((v) => v.status === 'CONFIRMED')
+  const vendorPick = h('select', { 'aria-label': 'Vendor', 'data-filter': true }, ready.map((v) => h('option', { value: v.id }, v.name)))
   const stallPick = h('select', { 'aria-label': 'Stall', 'data-filter': true }, stallEls.map((e) => h('option', { value: e.id }, `${e.code} (${words(e.properties.stall_class)})`)))
   const seed = h('input', { type: 'number', 'aria-label': 'Seed', placeholder: 'Seed (optional)', 'data-filter': true })
   const picture = h('div', null, map(new Set(active.map((a) => a.stall_id))))
@@ -381,7 +381,7 @@ export async function allocation(ctx) {
     } catch (error) { toast(explain(error), true) } finally { button.disabled = false }
   }
   return h('div', { class: 'stack' },
-    page('Stall allocation', `${confirmed.length} confirmed vendor(s). Matching fits as many vendors as possible; ties are broken by the seed so a run can be repeated.`),
+    page('Stall allocation', `${ready.length} confirmed vendor(s). Matching fits as many vendors as possible; ties are broken by the seed so a run can be repeated.`),
     reservations,
     h('div', { class: 'two' },
       h('div', { class: 'card stack' }, h('h3', null, 'Pins'), h('p', { class: 'muted' }, 'Pin a vendor to a stall before matching. Reserved stalls are assigned only this way.'),
